@@ -42,7 +42,7 @@
     ]
   },
   "dependencies": {
-    "@hookform/resolvers": "^3.10.0",
+    "@hookform/resolvers": "^5.4.0",
     "@libsql/client": "^0.15.15",
     "@prisma/adapter-libsql": "^6.16.3",
     "@prisma/client": "^6.16.3",
