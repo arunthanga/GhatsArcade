@@ -1,10 +1,10 @@
 ## Summary
 
-<!-- What does this PR change, and why? Link the relevant prj.md section(s). -->
+<!-- What does this PR change, and why? Link the relevant requirements.md section(s). -->
 
 ## TDD checklist
 
-- [ ] Failing test(s) were written **first** from the prj.md requirement (Red).
+- [ ] Failing test(s) were written **first** from the requirements.md requirement (Red).
 - [ ] Minimum implementation makes them pass (Green); refactored with tests green.
 - [ ] Unit/component/integration tests are **co-located** with the source.
 - [ ] Security-critical logic (`src/lib/roles.ts`, single-Owner invariant) keeps 100% branch coverage.
@@ -17,7 +17,7 @@
 
 ## Licensing
 
-- [ ] Any new dependency is permissively licensed (MIT/Apache/BSD/ISC/PostgreSQL); no AGPL/SSPL. See prj.md Section 7.
+- [ ] Any new dependency is permissively licensed (MIT/Apache/BSD/ISC/PostgreSQL); no AGPL/SSPL. See requirements.md Section 7.
 
 ## Notes
 

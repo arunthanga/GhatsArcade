@@ -15,7 +15,7 @@ acknowledge reports within a few business days.
 ## Security-critical areas
 
 The following are treated as security-critical and require extra scrutiny and
-100% branch test coverage (see [prj.md](prj.md) Section 9):
+100% branch test coverage (see [requirements.md](requirements.md) Section 9):
 
 - `src/lib/roles.ts` - role/permission checks, fail-closed default.
 - The **single-Owner invariant** - exactly one Owner; the Owner role can never be

@@ -1,4 +1,4 @@
-// Listing service layer (prj.md Section 3). All listing writes funnel through here so
+// Listing service layer (requirements.md Section 3). All listing writes funnel through here so
 // role checks (src/lib/roles.ts) are enforced server-side, never only in the UI.
 // Public reads are intentionally unauthenticated but restricted to publicly-visible
 // statuses via src/lib/listing-status.ts.

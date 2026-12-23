@@ -1,4 +1,4 @@
-// SECURITY-CRITICAL: roles & permissions (prj.md Section 9).
+// SECURITY-CRITICAL: roles & permissions (requirements.md Section 9).
 //
 // Pure, dependency-free, and independently tested. Requires 100% branch coverage.
 // Hard invariant: exactly one OWNER; the OWNER role can never be assigned, removed,

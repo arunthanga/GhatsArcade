@@ -1,4 +1,4 @@
-// Pure listing-status rules (prj.md Section 8). No DB/env imports so it is fast to
+// Pure listing-status rules (requirements.md Section 8). No DB/env imports so it is fast to
 // unit-test and is the single source of truth for what the public can see and which
 // status changes are legal. Unknown statuses fail closed.
 

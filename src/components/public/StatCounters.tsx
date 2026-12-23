@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-// Block 4 — animated social-proof counters (prj.md Section 3.1). Counts up once when the
+// Block 4 — animated social-proof counters (requirements.md Section 3.1). Counts up once when the
 // strip scrolls into view. Values are passed in (currently static; admin-editable later).
 export type Stat = { label: string; value: number; suffix?: string };
 

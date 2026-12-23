@@ -1,5 +1,5 @@
-# prj.md — Ghats Arcade
-**Version 4.3** — Doc sync with the public-site UX pass (sticky nav + active-page highlighting + persistent "Schedule a visit" CTA, home hero proof-points/quick-paths, card-style listings/projects filter panels with active-filter chips, per-card "View details" links) and baseline security response headers. Builds on **v4.2** — synced with `prj-1.md` suggestions: call scheduling, eligibility note, persona guidance, contextual articles, CRM visit-request stage, and clearer home "How it works" backlog
+# requirements.md — Ghats Arcade
+**Version 4.5** — Canonical product requirements. The CRM is the business system of record. Sections 3.3, 7.5 and 8 define the proposed CRM upgrade and its release tests. Section 10 distinguishes existing features from planned work.
 
 ---
 
@@ -498,15 +498,29 @@ The goal of the website is not to sell land. It is to get the visitor to agree t
 **Lead / CRM management**:
 - Filter by: status, lead type, source, buyer type, date range
 - Lead types: `inquiry` | `site_visit_request` | `callback` | `lead_magnet_download`
-- Lead pipeline: New → Contacted → Site Visit Scheduled → Negotiating → Converted / Lost
+- Sales stages include New, Contacted, Site Visit Requested, Site Visit Scheduled, Negotiating, Converted and Lost. Preserve the allowed transitions in `src/lib/lead-status.ts`. A requested visit needs explicit confirmation before it counts as scheduled.
 - **Colour-coded status badges** (`LeadStatusBadge`) in the lead manager and dashboard
 - **Dashboard summary cards**: Published Listings / New Leads / Leads in Negotiation / Blog Posts Live
-- **Phone deduplication on capture**: repeat submissions from the same normalised phone merge into the existing record (enrich email/WhatsApp, append tagged message history, upgrade `leadType` when a higher-intent capture arrives; phones stored canonically as `+{digits}`)
+- **Repeat inquiries** currently merge by phone into a length-limited message. Replace this with the contact, opportunity and inquiry records in Section 8. Preserve the original source, date and full submitted message for each distinct inquiry within the retention period.
 - Follow-up notes with contact method: WhatsApp / call / email / in-person / site-visit
 - One-click WhatsApp from lead record (pre-filled with lead name + project/listing/source context) — shipped in the admin CRM lead row
 - Source attribution: which project / listing / page / blog / form generated the lead
 - **"Co-farmer" designation**: once a lead converts, flag as Co-farmer in CRM; enables future community communications
 - **Inquiry confirmation email** (optional): when `RESEND_API_KEY` is set, `POST /api/leads` sends a single acknowledgement via Resend; fails soft when unconfigured
+
+#### Business-critical CRM upgrade
+
+**CRM-01 — Capture every inquiry.** Route every form in Section 3.8 through the same capture service. Staff can also enter a phone call, walk-in, referral or actual WhatsApp conversation. A WhatsApp click alone does not establish contact. Record source, campaign, project, listing, plot interest, preferred language, preferred contact time and channel permissions when available. Keep public forms short. Missing or retired inventory links must leave an actionable inquiry.
+
+**CRM-02 — Keep the customer's history.** Search by name, international phone, email or reference. Show inquiries, calls, notes, assignments, stage changes, visits and outcomes in time order. Normalize numbers with country context. Flag ambiguous matches, conflicting identities and shared family numbers for review. Only the Owner can merge contacts, with a preview, recorded reason and reversible link history. Never discard an inquiry or overwrite verified contact details during capture.
+
+**CRM-03 — Make every follow-up visible.** Default new work to the Owner. Show unassigned, unanswered, due today, overdue and upcoming visits first, with filters for staff, project, source, stage and date. Each open opportunity needs an accountable active staff member and a dated next action. On reassignment or deactivation, transfer outstanding work and preserve authorship. Staff can complete or reschedule tasks with an outcome or reason.
+
+Start a separate 24-hour response clock for each genuine inquiry covered by the public promise. Flag unanswered inquiries at 20 hours and escalate overdue work to the Owner at 24 hours. Record which inquiries a human response addressed. Automated receipts, opening WhatsApp and internal notes do not satisfy the promise. Respect contact preferences and opt-outs. Store instants in UTC, display India time and the buyer's selected time zone, and retain original callback preferences.
+
+**CRM-04 — Track the sale.** Record visit requests, confirmations, reschedules, attendance, cancellations and no-shows separately from pipeline stage. A public hold request creates a task and does not reserve inventory. Closing requires a loss reason or a conversion date and associated project/listing, with plot where applicable. Close obsolete tasks and preserve history. New interest after closure starts a linked opportunity. Keep separate opportunities for different projects.
+
+**CRM-05 — Give the Owner a weekly review.** Show unique contacts, inquiry volume, unanswered inquiries, overdue tasks, completed visits, lost reasons and conversions by source, project and assignee. Calculate conversion by opportunity creation cohort and first-response compliance by inquiries whose deadlines have passed. Show the date range, denominator and reporting time zone. Drill through to the underlying records and reconcile filtered totals with Owner-only exports.
 
 **Events management**: CRUD for Events — title, date, project association, description, photos, status (`upcoming` | `past`)
 
@@ -653,7 +667,7 @@ Development is currently in **vibe-coding mode** — AI-assisted, move-fast, shi
 **In this mode:**
 - Write code directly. No test-first discipline required.
 - Iterate on UI and UX through live feedback, not spec-driven cycles.
-- Security-critical paths (auth, role checks) should still be manually verified before any real data is stored, but formal test suites are not required.
+- Security-critical paths (auth, role checks) should still be manually verified before any real data is stored, and Section 7.3 release checks are required.
 - Aim for a working demo as fast as possible.
 
 ### Optional: Switch to TDD when handing off to professional developers
@@ -663,44 +677,73 @@ When the project moves from solo vibe-coding to a formal development team, enabl
 **TDD summary (activate when needed):**
 - Strict Red → Green → Refactor cycle
 - No production code without a failing test first
-- prj.md is the source of truth for tests
+- requirements.md is the source of truth for tests
 - Security-critical logic (roles, single-Owner invariant, fail-closed default) requires 100% branch coverage in pure extractable modules (e.g., `lib/roles.ts`)
-- Test layers: Unit (Vitest) → Component (React Testing Library) → Integration (API + DB) → Regression (on demand) → E2E (Playwright, Phase 2)
+- Test layers: Unit (Vitest) → Component (React Testing Library) → Integration (API + DB) → Regression (on demand) → E2E (Playwright)
 - Definition of Done: full derived test suite passing (executed, not just written)
 
-**To activate TDD mode:** Replace Section 6 content with the full TDD methodology from prj.md v2 Section 6.
+**To activate TDD mode:** Replace Section 6 content with the full TDD methodology from requirements.md v2 Section 6.
 
 ---
 
-## 7. Tech Stack (PROVISIONAL)
+## 7. Technology decisions and release criteria
 
-| Layer | Choice |
+### 7.1 Launch profile
+
+One operator manages 1–2 projects and hundreds of leads. Run one Next.js 16 App Router instance on Node 24 LTS, with React, TypeScript, Tailwind, server components and route handlers. Keep the CMS and CRM together. Preserve the short mobile forms, WhatsApp links, visitor bookmarks without accounts and both required disclaimers. Keep Zod validation on the server. Use the v3 compatibility import until partial-update defaults have parity tests. Use pnpm 9.15.9 with a frozen lockfile. Prefer MIT, Apache-2.0, BSD or ISC and avoid AGPL and SSPL. Review licenses before adoption and obtain approval for paid or proprietary dependencies.
+
+| Area | Launch decision | When to revisit |
+|---|---|---|
+| Database | The release candidate uses PostgreSQL with Prisma for the business CRM, with the same database engine in integration tests and staging. | Prioritize recoverability and concurrent updates even at low volume. Retain the self-hosting option. A managed service requires cost approval and the same recovery evidence. See Section 7.5. |
+| Hosting | Docker Compose on a VPS or Coolify. Route public traffic through HTTPS to the Caddy gateway. Configure the public site URL at build time and the matching auth origin at runtime. | Evaluate Next standalone output after verifying Prisma migration, seed and native sharp dependencies in the final image. |
+| Media | Keep the admin uploader, WebP resizing and metadata removal via sharp. Keep PDF/video size and format limits. Serve the public volume read-only through Caddy. Share write, list, delete and URL generation through MediaStorage. | Consider S3-compatible storage when disk, transfer or multi-host requirements justify it. Migrate existing files and verify URLs before cutover. |
+| Content | Keep the in-app editor and server HTML sanitization for projects and events. Blog text is currently plain. Use Leaflet with attributed OpenStreetMap tiles and keep address text usable without maps. | Review tile capacity before campaigns and add rich blog editing when needed. |
+| SEO | Use native sitemap and robots routes, metadata and JSON-LD. Include published pages only. | Test publication and withdrawal against the live sitemap. |
+
+### 7.2 Authentication and data handling
+
+Keep Better Auth email/password and database sessions. Disable self-registration. Bootstrap one Owner using a one-time seed. Only Owner may create or delete Admins and export data. Keep role policy in Section 9 and enforce it on the server. Reject inactive and unknown staff in session guards. Configure 12-hour rolling sessions with refresh eligible after one hour. Verify logout revocation, expiry, blocked accounts and Owner-only actions. Store hashes on credential Accounts. Migration 0002 aligns credential account IDs with user IDs and normalizes email. Check for lowercase collisions before deployment. Keep secrets out of public variables, source and logs.
+
+Before onboarding additional staff, provide an operator-controlled recovery procedure that verifies identity, replaces the password hash and revokes prior sessions. Record the action without credentials. Re-running the seed must leave existing credentials intact.
+
+### 7.3 Release and recovery
+
+These acceptance criteria apply even when test-first development is optional. Require lint, type checking, integration tests on the deployment database with migrations applied, and a production image build. Smoke-test login, role restrictions, logout, public inquiry through CRM, both disclaimers, publishing, uploads and retrieval after restart. Use Playwright for repeatable browser checks. Confirm a successful lead survives an email provider outage.
+
+Until cutover, retain independent offline SQLite and media snapshots. The current `scripts/backup.sh` handles PostgreSQL and media, including before migration. Encrypt copies off-host and test restores. Nightly snapshots alone can lose a day of leads. The PostgreSQL release must meet Section 7.5. Back up public media nightly and verify restored links separately.
+
+### 7.4 Mobile and language acceptance
+
+Measure the home, project, listing and blog pages on mobile before changing caching. Target p75 LCP ≤2.5 s, INP ≤200 ms and CLS ≤0.1. If data fetching limits performance, cache only public published data, invalidate on edits and unpublishing, and verify freshness. Keep staff, CRM and session responses private. Avoid sharing cookie-dependent HTML across languages.
+
+Retain English with Tamil and Malayalam UI choices and English fallback. For fully translated pages, preserve existing English links, publish /ta/ and /ml/ equivalents with self-canonicals, reciprocal hreflang, translated metadata and sitemap entries. Evaluate next-intl at that stage. Do not index fallback-only copies.
+
+### 7.5 CRM database and continuity
+
+The following are proposed acceptance targets for the upgrade. These targets still require staging and production evidence.
+
+| Business outcome | Required behavior and verification |
 |---|---|
-| Frontend | Next.js (React) |
-| Backend | Next.js API routes (Node.js) |
-| Database | SQLite + Turso/libSQL (Prisma ≥ 6.2 for native `Json` columns: `location_distances`, `nearby_attractions`); scale-up: PostgreSQL via Neon/Supabase |
-| ORM | Prisma ≥ 6.2 (Apache-2.0) |
-| Auth | Better Auth (MIT) |
-| Rich-text CMS editor | **As built:** admins author project + event descriptions with a lightweight in-app WYSIWYG editor that stores sanitised HTML. Blog bodies remain plain text with preserved line breaks (`whitespace-pre-line`). TipTap is not a dependency. |
-| Image/Media | UI-only upload for non-dev admins (`MediaUploader`/`GalleryUploader` → `POST /api/uploads`); processed with `sharp` (Apache-2.0, images → WebP, EXIF-stripped, capped) and stored on local disk / Docker volume in **named category folders** (`public/uploads/{projects,listings,blog,events,testimonials,lead-magnets,misc}`, allowlist in `lib/uploads.ts`); lead-magnet PDF + gallery + video uploads; scale-up: SeaweedFS or Cloudflare R2 (not MinIO — AGPL) — swap touches only `lib/uploads.ts` |
-| Maps | Leaflet + react-leaflet (BSD-2-Clause) with OpenStreetMap tiles — free, no API key, no Google billing account. **Wired** on the project-detail page (renders when a project has `latitude` + `longitude`) and the contact page (via `NEXT_PUBLIC_OFFICE_LAT`/`_LNG`/`_ADDRESS`) |
-| Blog/CMS | Built into Next.js app |
-| WhatsApp | `wa.me` click-to-chat links at launch |
-| UI interactions | Animated counters via IntersectionObserver (no dep); FAQ via native `<details>`; testimonial carousel via embla-carousel (MIT) only if needed |
-| Testing | Vitest + React Testing Library (installed; used when TDD mode is activated — currently opt-in per Section 6) |
-| Deployment | Docker Compose + Coolify on VPS |
-| SEO tooling | next-sitemap, dynamic `robots.txt` (`src/app/robots.ts`), schema.org JSON-LD via Next.js Metadata API (Organization includes founder + contactPoint) |
+| Acknowledged inquiries survive retries | Generate a submission ID per intentional submission and reuse it on retry. Enforce uniqueness in PostgreSQL. Commit the inquiry, opportunity link, task, history and pending notification in one transaction before confirming success. Concurrent retries return the same receipt. A different submission from the same number creates another inquiry. |
+| Work continues during outages | Retry notifications from a durable queue with deduplication, bounded retries and visible failures. If saving fails, retain the form in memory, show retry and direct phone/WhatsApp options, and never claim success. Provide an offline intake template with unique references, restricted access and a reconciliation checklist after recovery. |
+| Updates stay consistent | Enforce foreign keys, valid stages, required relationships and unique request keys. Use row versions to detect conflicting edits. Test two agents editing the same sale and simultaneous submissions for the same contact. Preserve the winning update and let staff review conflicts. |
+| Staff can find work quickly | Index normalized phone and email, open tasks by assignee and due time, opportunities by stage and project, and inquiry history by contact and time. Paginate lists and load timelines on demand. Proposed test budget is p95 under one second for search and work queues with 10,000 contacts, 100,000 activities and five concurrent staff on staging. |
+| Customer data remains accountable | Use separate application, migration and backup privileges. Encrypt remote connections, disks and backups. Record actor, UTC time, affected IDs, action and reason for changes, merges, reassignment, deletion and exports. Restrict audit access to the Owner. Exclude secrets and message bodies from operational logs. Define retention, deletion, opt-out and post-restore suppression procedures before importing live data. |
 
-**License policy:** MIT/Apache-2.0/BSD/ISC preferred; AGPL/SSPL avoided. Verify every new dependency's license before adoption. In active use and all compliant: sanitize-html (MIT), Leaflet + react-leaflet (BSD-2-Clause), sharp (Apache-2.0). TipTap was evaluated for rich-text authoring but removed; the shipped editor is a lightweight in-app component.
+**Recovery objectives.** Target at most 15 minutes of lost CRM writes after a disaster (RPO) and restored intake and staff access within two hours of disruption (RTO). Target 99.9% monthly availability for saved inquiries and staff access. Report downtime, missed deadlines and recovery evidence monthly.
 
-**Stack note (v4):** No architectural change from v3. Next.js + Prisma + SQLite/Turso + Better Auth + Docker/Coolify hold for the Phase-1 scale in Section 4. `sanitize-html` and `sharp` are **in active use** (rich-text sanitisation, media/PDF processing); `leaflet`/`react-leaflet` is **wired** for the project-detail and contact-page location maps. TipTap was removed from dependencies; rich-text authoring is handled by the shipped lightweight editor. Prisma is pinned ≥ 6.2 so JSON columns work on SQLite.
+- Keep encrypted off-host base backups and continuously archive PostgreSQL write-ahead logs for a rolling 30-day point-in-time recovery window. Preserve the base backup needed at the start of the window. Verify archive freshness during low traffic. Keep recovery credentials separately accessible. See [PostgreSQL recovery guidance](https://www.postgresql.org/docs/current/continuous-archiving.html).
+- Alert the Owner and named backup operator on failed captures, unavailable database, stalled reminders, low disk space, failed backups or archive lag over five minutes. Include the affected service, time and recovery instructions without customer details.
+- Before launch, quarterly and before major schema changes, restore into an isolated environment with outbound messages disabled. Simulate host loss and accidental deletion. Record the last recovered inquiry, elapsed time, counts, links, permissions, login and a new test capture. Reconcile later writes and offline intake before opening traffic. Prevent duplicate reminders and reapply opt-outs. A failed drill requires remediation and a repeat drill.
 
----
+**Migration and rollback.** Rehearse on a protected copy. Establish a PostgreSQL-specific migration history and update Prisma, Better Auth, CI, Compose and the recovery runbook together. Preserve IDs, password hashes, roles, notes, sources and timestamps. Reconcile counts and relationships for every table, including non-CRM data. Preserve remaining legacy message text verbatim and flag incomplete history. Never invent missing events. Test sign-in, exports and a complete inquiry-to-conversion workflow.
+
+At cutover pause writes, capture a final verified snapshot, transfer the remaining changes and reconcile before enabling PostgreSQL writes. Keep SQLite read-only. On a failed check before reopening, resume the original system. After reopening, reconcile all newly accepted writes before any rollback. Assign one operator to authorize cutover and record the result.
 
 ## 8. Data Model
 
 ### User
-- id, name, email, password_hash, role (`OWNER` | `ADMIN`), created_at, is_active
+- id, name, email, role (`OWNER` | `ADMIN`), created_at, is_active
 
 ### Project *(parent land parcel → many Plots)*
 - id, title, slug, tagline
@@ -742,7 +785,7 @@ When the project moves from solo vibe-coding to a formal development team, enabl
 - status (`draft` | `published` | `under_offer` | `sold`)
 - photos[], created_by (User FK), created_at, updated_at
 
-### Lead
+### Lead (existing SQLite model)
 - id, name, email, phone (with country code)
 - buyer_type (`resident_indian` | `nri` | `oci` | `foreign_citizen`)
 - lead_type (`inquiry` | `site_visit_request` | `callback` | `lead_magnet_download`)
@@ -755,6 +798,17 @@ When the project moves from solo vibe-coding to a formal development team, enabl
 - is_cofarmer (boolean, default false)
 - follow_up_notes[] (see FollowUpNote)
 - created_at, updated_at
+
+### Target CRM records
+
+| Record | Required relationships and meaning |
+|---|---|
+| Contact | Stable person ID, name, original and normalized contact methods, contact preferences and suppression history. A phone number is a matching hint. |
+| Opportunity | Contact, project/listing interest, optional plot, assignee, stage, next action, version, closure details and previous opportunity link. Preserve legacy Lead IDs for reconciliation. |
+| Inquiry | Unique submission ID, opportunity, received time, original source and message, campaign and callback preferences. Preserve original context when source content changes. |
+| Activity | Opportunity, optional inquiry, actor, channel, event time, direction and outcome. Preserve FollowUpNote authorship and timestamp. Link replies to the inquiries addressed. |
+| Task and visit | Opportunity, assignee, due or scheduled instant, buyer time zone, status, outcome, completion and rescheduling history. |
+| Notification and audit | Persist pending deliveries with unique event keys and retry state. Maintain a separate restricted history of changes with stable actor references. |
 
 ### Event
 - id, title, slug, description (rich text), event_date (date)
@@ -808,12 +862,16 @@ When the project moves from solo vibe-coding to a formal development team, enabl
 | Upload/replace lead magnet PDF | ✅ | ✅ |
 | View leads / CRM | ✅ | ✅ |
 | Update lead status + follow-up notes | ✅ | ✅ |
+| Manage tasks and visits (planned) | ✅ | ✅ |
+| Reassign staff, merge contacts, review audit history or bulk import (planned) | ✅ | ❌ |
 | Mark lead as Co-farmer | ✅ | ✅ |
 | Add a new Admin account | ✅ | ❌ |
-| Delete an Admin account | ✅ | ❌ |
+| Deactivate an Admin or delete an unused Admin account | ✅ | ❌ |
 | Export any data (CSV) | ✅ | ❌ |
 | Promote/demote/delete the Owner role | ❌ (no code path) | ❌ |
 | Duplicate/create a second Owner | ❌ (no code path) | ❌ |
+
+**Staff removal in the upgraded CRM.** If an Admin has history, deactivate the account, revoke sessions and transfer open work to an active staff member in one transaction. Preserve the author on prior notes and activities. Only unused accounts without references may be permanently deleted.
 
 **Hard invariant:** Exactly one Owner at all times. No code path may demote, delete, or duplicate the Owner. Fail-closed: unknown role → deny all.
 
@@ -821,9 +879,11 @@ When the project moves from solo vibe-coding to a formal development team, enabl
 
 ## 10. Feature Status
 
+The PostgreSQL release candidate implements contact and inquiry records, sales queues, callbacks, visits, response tracking, staff assignment, grouped contacts and email retries. The Lead model represents an opportunity. A dated next action and activity history represent follow-up tasks. See DEPLOY.md for the operational acceptance items still open.
+
 | Feature | Status | Notes |
 |---|---|---|
-| prj.md drafted (v4.2) | Done | v4.2 doc sync: merged the actionable suggestions from `c:\Users\aruthang\Downloads\prj-1.md` into the current, newer spec without reverting shipped features |
+| requirements.md drafted (v4.2) | Done | v4.2 doc sync: merged the actionable suggestions from `c:\Users\aruthang\Downloads\prj-1.md` into the current, newer spec without reverting shipped features |
 | Tech stack confirmed (v4) | Done | No architectural change; Prisma ≥ 6.2 for SQLite JSON. `sanitize-html` + `sharp` in active use; `leaflet`/`react-leaflet` wired (project-detail map). TipTap removed; lightweight in-app WYSIWYG editor shipped |
 | Project scaffolding | Done | Structure complete; `pnpm install` + first run happen on the host/deploy machine (not runnable in this environment) |
 | Repo hygiene | Done | — |

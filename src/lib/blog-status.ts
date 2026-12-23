@@ -1,4 +1,4 @@
-// Pure blog status/publish rules (prj.md Section 3/8). No DB/env imports so they are
+// Pure blog status/publish rules (requirements.md Section 3/8). No DB/env imports so they are
 // fast to unit-test and are the single source of truth for public visibility and the
 // publishedAt lifecycle. Unknown statuses fail closed.
 

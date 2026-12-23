@@ -1,4 +1,4 @@
-// Testimonial service layer (prj.md Section 3.1 Block 9 / Section 8). All writes funnel
+// Testimonial service layer (requirements.md Section 3.1 Block 9 / Section 8). All writes funnel
 // through here so the "testimonial:manage" role check runs server-side. Public reads return
 // only active testimonials. Quotes are plain text (no HTML), so no sanitisation is needed.
 

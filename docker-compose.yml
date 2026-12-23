@@ -1,21 +1,80 @@
-# Lightweight path: the Next.js app with a persistent SQLite volume.
-# Scale-up path: add a `postgres` service and point DATABASE_URL at it.
+x-app: &app
+  image: ghats-app:local
+  environment: &settings
+    DATABASE_URL: postgresql://crm_app:${APP_PASSWORD:?Set APP_PASSWORD}@db:5432/ghats
+    BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}
+    BETTER_AUTH_URL: https://${DOMAIN:?Set DOMAIN}
+    NEXT_PUBLIC_SITE_URL: https://${DOMAIN}
+    NEXT_PUBLIC_WHATSAPP_NUMBER: ${NEXT_PUBLIC_WHATSAPP_NUMBER:-}
+    RESEND_API_KEY: ${RESEND_API_KEY:-}
+    RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-Ghats Arcade <onboarding@resend.dev>}
+    UPLOAD_DIR: /media
+  restart: unless-stopped
 services:
-  app:
-    build: .
-    ports:
-      - "3000:3000"
-    environment:
-      DATABASE_URL: "file:/data/prod.db"
-      BETTER_AUTH_SECRET: "${BETTER_AUTH_SECRET}"
-      BETTER_AUTH_URL: "${BETTER_AUTH_URL:-http://localhost:3000}"
-      NEXT_PUBLIC_SITE_URL: "${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}"
-      NEXT_PUBLIC_WHATSAPP_NUMBER: "${NEXT_PUBLIC_WHATSAPP_NUMBER:-}"
-    volumes:
-      - sqlite-data:/data
-      - media:/app/public/uploads
+  db:
+    image: postgres:19-trixie
     restart: unless-stopped
-
+    environment:
+      POSTGRES_USER: ghats
+      POSTGRES_DB: ghats
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      APP_PASSWORD: ${APP_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./scripts/init-db.sh:/docker-entrypoint-initdb.d/10-crm.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ghats -d ghats"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["pnpm","prisma","migrate","deploy"]
+    environment:
+      DATABASE_URL: postgresql://ghats:${POSTGRES_PASSWORD}@db:5432/ghats
+    depends_on:
+      db:
+        condition: service_healthy
+  app:
+    <<: *app
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SITE_URL: https://${DOMAIN}
+        NEXT_PUBLIC_WHATSAPP_NUMBER: ${NEXT_PUBLIC_WHATSAPP_NUMBER:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - media:/media
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+  worker:
+    <<: *app
+    command: ["pnpm","exec","tsx","scripts/mail.ts"]
+    depends_on:
+      app:
+        condition: service_healthy
+  gateway:
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN}
+    depends_on:
+      app:
+        condition: service_healthy
+    ports: ["80:80","443:443","443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - media:/uploads:ro
+      - certificates:/data
+      - config:/config
+    restart: unless-stopped
 volumes:
-  sqlite-data:
+  pgdata:
   media:
+  certificates:
+  config:

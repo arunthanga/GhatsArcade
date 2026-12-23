@@ -21,7 +21,7 @@ import { BLOG_CATEGORY_LABELS, type BlogCategory } from "@/types";
 
 export const dynamic = "force-dynamic";
 
-// --- Static block content (prj.md Section 3.1) -----------------------------
+// --- Static block content (requirements.md Section 3.1) -----------------------------
 
 const FEARS: { fear: string; answer: string }[] = [
   {

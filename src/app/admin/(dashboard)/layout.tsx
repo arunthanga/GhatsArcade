@@ -49,7 +49,7 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
         </aside>
 
         {/* Main */}
-        <div className="flex-1 p-6 md:p-10">{children}</div>
+        <div className="min-w-0 flex-1 p-6 md:p-10">{children}</div>
       </div>
     </div>
   );

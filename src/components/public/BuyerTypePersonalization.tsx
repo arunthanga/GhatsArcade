@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { BUYER_TYPE_LABELS, BUYER_TYPES, type BuyerType } from "@/types";
 
-// Lightweight, login-free buyer-type personalisation (prj.md-1). The visitor's chosen
+// Lightweight, login-free buyer-type personalisation (requirements.md-1). The visitor's chosen
 // buyer type is kept in localStorage and broadcast to every mounted instance via a custom
 // event, so the listings selector and the per-card trust snippets stay in sync without a
 // global store. Everything degrades to the default (resident_indian) when nothing is set.

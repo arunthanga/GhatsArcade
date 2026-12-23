@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-// Contextual blog links shown below a listing inquiry (prj.md-1). Renders nothing when
+// Contextual blog links shown below a listing inquiry (requirements.md-1). Renders nothing when
 // there are no related posts, so the caller can drop it in unconditionally.
 
 type RelatedArticle = {

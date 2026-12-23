@@ -1,4 +1,4 @@
-// Shared domain types/enums (mirrors prj.md Section 8). SQLite has no native enums,
+// Shared domain types/enums (mirrors requirements.md Section 8). SQLite has no native enums,
 // so these string-literal unions are the single source of truth in the app layer.
 
 export const ROLES = ["OWNER", "ADMIN"] as const;
@@ -73,7 +73,7 @@ export type ContactMethod = (typeof CONTACT_METHODS)[number];
 export const BLOG_STATUSES = ["draft", "published"] as const;
 export type BlogStatus = (typeof BLOG_STATUSES)[number];
 
-// Editorial categories (prj.md Section 3). `myth_busting` and `farming_guides` back the two
+// Editorial categories (requirements.md Section 3). `myth_busting` and `farming_guides` back the two
 // standalone content hubs; the rest are general editorial buckets. Keep in sync with the
 // BlogPost.category default/comment in prisma/schema.prisma.
 export const BLOG_CATEGORIES = [
@@ -102,12 +102,12 @@ export const BLOG_CATEGORY_LABELS: Record<BlogCategory, string> = {
   farming_guides: "Farming Guides",
 };
 
-// --- Events (prj.md Section 3 / 8) ----------------------------------------
+// --- Events (requirements.md Section 3 / 8) ----------------------------------------
 
 export const EVENT_STATUSES = ["upcoming", "past"] as const;
 export type EventStatus = (typeof EVENT_STATUSES)[number];
 
-// --- Horticulture logs (prj.md Section 8) ---------------------------------
+// --- Horticulture logs (requirements.md Section 8) ---------------------------------
 // Internal operational log of on-the-ground activity per project/plot. Keep in sync
 // with the HorticultureLog.activityType comment in prisma/schema.prisma.
 export const HORTICULTURE_ACTIVITY_TYPES = [
@@ -126,7 +126,7 @@ export const HORTICULTURE_ACTIVITY_LABELS: Record<HorticultureActivityType, stri
   pest_control: "Pest control",
 };
 
-// --- Projects & Plots (prj.md Section 8) ----------------------------------
+// --- Projects & Plots (requirements.md Section 8) ----------------------------------
 
 export const PROJECT_STATUSES = ["draft", "published", "sold_out", "coming_soon"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];

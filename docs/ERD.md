@@ -1,6 +1,6 @@
 # Ghats Arcade - Data Model / ERD
 
-Formalized from [prj.md](../prj.md) Section 8. The authoritative schema is
+Formalized from [requirements.md](../requirements.md) Section 8. The authoritative schema is
 [`prisma/schema.prisma`](../prisma/schema.prisma); this diagram is kept in sync as it evolves.
 
 ```mermaid

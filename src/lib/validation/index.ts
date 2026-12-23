@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 import {
   BLOG_CATEGORIES,
   BLOG_STATUSES,
@@ -21,16 +21,22 @@ import {
   TESTIMONIAL_BUYER_TYPES,
 } from "@/types";
 
-// Shared Zod schemas (used by forms and API routes). Derived from prj.md Section 8.
+// Shared Zod schemas (used by forms and API routes). Derived from requirements.md Section 8.
 
 // Superset capture payload shared by every public lead surface (full inquiry, the
 // 3-field "hold a plot" form, and the site-visit request). Lighter forms simply omit
 // the optional fields; `leadType` records which surface it came from. `buyerType`
 // defaults so the short forms that don't ask for it still validate.
 export const leadInquirySchema = z.object({
+  submission: z.string().uuid().optional(),
+  campaign: z.string().max(160).optional(),
+  language: z.string().max(30).optional(),
   name: z.string().min(1, "Name is required"),
   email: z.string().email().optional().or(z.literal("")),
-  phone: z.string().min(5, "A contactable phone number is required"),
+  phone: z
+    .string()
+    .max(45)
+    .refine((v) => v.replace(/\D/g, "").length >= 5, "A contactable phone number is required"),
   whatsapp: z.string().max(40).optional(),
   buyerType: z.enum(BUYER_TYPES).default("resident_indian"),
   leadType: z.enum(LEAD_TYPES).default("inquiry"),
@@ -290,8 +296,14 @@ export type UpdateLeadMagnetInput = z.infer<typeof updateLeadMagnetSchema>;
 // Public gated-download payload. Just enough to capture a lead in exchange for the file;
 // `company` is the same bot honeypot used by the other capture forms.
 export const leadMagnetDownloadSchema = z.object({
+  submission: z.string().uuid().optional(),
+  campaign: z.string().max(160).optional(),
+  language: z.string().max(30).optional(),
   name: z.string().min(1, "Name is required"),
-  phone: z.string().min(5, "A contactable phone number is required"),
+  phone: z
+    .string()
+    .max(45)
+    .refine((v) => v.replace(/\D/g, "").length >= 5, "A contactable phone number is required"),
   email: z.string().email().optional().or(z.literal("")),
   whatsapp: z.string().max(40).optional(),
   sourceBlogPostId: z.string().optional(),

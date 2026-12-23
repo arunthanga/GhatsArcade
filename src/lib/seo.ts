@@ -1,4 +1,4 @@
-// SEO helpers: absolute URLs, schema.org JSON-LD, and sitemap entries (prj.md Section 3).
+// SEO helpers: absolute URLs, schema.org JSON-LD, and sitemap entries (requirements.md Section 3).
 // Pure and dependency-light so the shapes are unit-tested in seo.test.ts. Pages stay thin.
 
 import { publicEnv } from "@/lib/env";

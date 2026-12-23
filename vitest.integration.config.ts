@@ -1,12 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
 
-// DB-backed integration tests (*.integration.test.ts). A real SQLite test database
-// is provisioned once by tests/helpers/global-setup.ts (`prisma db push --force-reset`),
-// and resetDb() truncates tables between tests.
-//
-// IMPORTANT: SQLite paths in Prisma resolve relative to prisma/schema.prisma, so the
-// test DB lives at prisma/test.db (DATABASE_URL="file:./test.db").
+const testUrl = new URL(
+  process.env.TEST_DATABASE_URL ?? "postgresql://postgres@127.0.0.1:55437/postgres",
+);
+testUrl.searchParams.set("schema", "test_" + randomUUID().replaceAll("-", ""));
 export default defineConfig({
   resolve: {
     alias: { "@": resolve(__dirname, "./src") },
@@ -18,8 +17,8 @@ export default defineConfig({
     globalSetup: ["./tests/helpers/global-setup.ts"],
     env: {
       NODE_ENV: "test",
-      DATABASE_URL: "file:./test.db",
-      BETTER_AUTH_SECRET: "integration-test-secret",
+      DATABASE_URL: testUrl.href,
+      BETTER_AUTH_SECRET: "integration-test-secret-for-local-use-only",
       BETTER_AUTH_URL: "http://localhost:3000",
       NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
     },

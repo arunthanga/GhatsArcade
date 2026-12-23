@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { LeadCaptureSuccess } from "@/components/public/LeadCaptureSuccess";
 import { appendLeadQualification, BUDGET_RANGES, VISIT_READINESS } from "@/lib/lead-qualification";
+import { useIntake } from "@/lib/use-intake";
 
-// Block 8 — first home-page lead capture (prj.md Section 3.1): "Schedule a Visit".
+// Block 8 — first home-page lead capture (requirements.md Section 3.1): "Schedule a Visit".
 // Deliberately low-friction: no email at this stage, just contact details plus
 // optional qualification signals so the CRM can prioritise serious buyers.
 // Posts as a `site_visit_request` lead from sourcePage "/".
@@ -25,12 +26,13 @@ const makeInitial = () => ({
 
 export function HomeVisitForm({ projects }: HomeVisitFormProps) {
   const [form, setForm] = useState(makeInitial);
+  const submitInquiry = useIntake();
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus("submitting");
-    const res = await fetch("/api/leads", {
+    const res = await submitInquiry("/api/leads", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -146,6 +148,11 @@ export function HomeVisitForm({ projects }: HomeVisitFormProps) {
         value={form.company}
         onChange={(e) => setForm({ ...form, company: e.target.value })}
       />
+      {status === "error" && (
+        <a className="underline" href="/contact">
+          Call or WhatsApp our team
+        </a>
+      )}
       {status === "error" ? (
         <p role="alert" className="text-sm text-red-700">
           Something went wrong. Please try again.

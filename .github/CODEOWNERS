@@ -4,7 +4,7 @@
 # Default owner for everything in the repo.
 *                       @OWNER_GITHUB_USERNAME
 
-# Security-critical areas warrant explicit review (prj.md Section 9).
+# Security-critical areas warrant explicit review (requirements.md Section 9).
 /src/lib/roles.ts       @OWNER_GITHUB_USERNAME
 /src/lib/roles.test.ts  @OWNER_GITHUB_USERNAME
 /src/lib/auth.ts        @OWNER_GITHUB_USERNAME

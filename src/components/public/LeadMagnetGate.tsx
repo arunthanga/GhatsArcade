@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useIntake } from "@/lib/use-intake";
 
 // Gated download: collect name + phone (email optional) in exchange for a PDF. On success
-// the server returns the file URL, which we reveal as a download link (prj.md Section 3).
+// the server returns the file URL, which we reveal as a download link (requirements.md Section 3).
 type LeadMagnetGateProps = {
   id: string;
   title: string;
@@ -15,13 +16,14 @@ const initial = { name: "", phone: "", email: "", company: "" };
 
 export function LeadMagnetGate({ id, title, sourceBlogPostId, sourcePage }: LeadMagnetGateProps) {
   const [form, setForm] = useState(initial);
+  const submitInquiry = useIntake();
   const [status, setStatus] = useState<"idle" | "submitting" | "ready" | "error">("idle");
   const [fileUrl, setFileUrl] = useState<string | null>(null);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus("submitting");
-    const res = await fetch(`/api/lead-magnets/${id}/download`, {
+    const res = await submitInquiry(`/api/lead-magnets/${id}/download`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -110,6 +112,11 @@ export function LeadMagnetGate({ id, title, sourceBlogPostId, sourcePage }: Lead
         value={form.company}
         onChange={(e) => setForm({ ...form, company: e.target.value })}
       />
+      {status === "error" && (
+        <a className="underline" href="/contact">
+          Call or WhatsApp our team
+        </a>
+      )}
       {status === "error" ? (
         <p role="alert" className="text-sm text-red-700">
           Something went wrong. Please try again.

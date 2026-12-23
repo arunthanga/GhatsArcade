@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { FloatingWhatsAppButton } from "@/components/public/FloatingWhatsAppButton";
 
-// Decides the floating WhatsApp button's behaviour by route (prj.md Section 3.1, Block 9 +
+// Decides the floating WhatsApp button's behaviour by route (requirements.md Section 3.1, Block 9 +
 // "context-aware floating button"): on the home page it appears once the visitor scrolls past
 // the early trust-building blocks; on project-detail and education/region pages it is always on;
 // elsewhere (nav/list pages, contact) it stays hidden so it doesn't compete with on-page forms.

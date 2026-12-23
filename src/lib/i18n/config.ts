@@ -1,4 +1,4 @@
-// Locale configuration for the cookie-based multilingual setup (prj.md Section 3).
+// Locale configuration for the cookie-based multilingual setup (requirements.md Section 3).
 // English is the default; Tamil and Malayalam can be switched via the header. The chosen
 // locale is persisted in the NEXT_LOCALE cookie and read server-side so Server Components
 // render in the right language after `router.refresh()`.

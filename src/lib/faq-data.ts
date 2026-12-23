@@ -1,4 +1,4 @@
-// The canonical FAQ set (prj.md Section 3.7 — minimum 12 questions). Shared between the
+// The canonical FAQ set (requirements.md Section 3.7 — minimum 12 questions). Shared between the
 // standalone /faq page and (later) the inline home-page FAQ block, and used to emit
 // schema.org FAQPage JSON-LD. Kept as plain data so it's trivially unit-testable and reusable.
 

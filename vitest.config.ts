@@ -28,7 +28,7 @@ export default defineConfig({
       provider: "v8",
       reportsDirectory: "tests/reports/coverage",
       include: ["src/**/*.ts", "src/**/*.tsx"],
-      // roles/permissions logic must reach 100% branch coverage (prj.md Section 9).
+      // roles/permissions logic must reach 100% branch coverage (requirements.md Section 9).
       thresholds: {
         "src/lib/roles.ts": {
           branches: 100,

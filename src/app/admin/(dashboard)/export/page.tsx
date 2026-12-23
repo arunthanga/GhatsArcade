@@ -9,7 +9,7 @@ const DATASET_LABELS: Record<(typeof EXPORT_DATASETS)[number], string> = {
 };
 
 export default async function AdminExportPage() {
-  // OWNER-only: non-Owners are redirected to the dashboard (prj.md Section 9).
+  // OWNER-only: non-Owners are redirected to the dashboard (requirements.md Section 9).
   await requirePermission("data:export");
 
   return (

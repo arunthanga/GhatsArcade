@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { LeadCaptureSuccess } from "@/components/public/LeadCaptureSuccess";
 import { appendLeadQualification, VISIT_READINESS } from "@/lib/lead-qualification";
+import { useIntake } from "@/lib/use-intake";
 import { COMMON_LEAD_TIMEZONES, PREFERRED_CALL_SLOT_LABELS, PREFERRED_CALL_SLOTS } from "@/types";
 
 // Low-friction "Schedule a call" form. Posts as a `callback` lead type so the CRM
@@ -30,12 +31,13 @@ export function CallbackForm({
   sourcePage,
 }: CallbackFormProps) {
   const [form, setForm] = useState(initial);
+  const submitInquiry = useIntake();
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus("submitting");
-    const res = await fetch("/api/leads", {
+    const res = await submitInquiry("/api/leads", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -141,6 +143,11 @@ export function CallbackForm({
         value={form.company}
         onChange={(e) => setForm({ ...form, company: e.target.value })}
       />
+      {status === "error" && (
+        <a className="underline" href="/contact">
+          Call or WhatsApp our team
+        </a>
+      )}
       {status === "error" ? (
         <p role="alert" className="text-sm text-red-700">
           Something went wrong. Please try again.

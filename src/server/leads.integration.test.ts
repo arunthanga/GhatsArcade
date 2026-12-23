@@ -251,3 +251,19 @@ describe("addFollowUpNote", () => {
     ).rejects.toBeInstanceOf(AuthorizationError);
   });
 });
+
+it("keeps distinct inquiries across retries, shared numbers and closed sales", async () => {
+  const submission = crypto.randomUUID();
+  const [a, b] = await Promise.all([
+    captureLead({ ...inquiry, submission }),
+    captureLead({ ...inquiry, submission }),
+  ]);
+  expect(a.receipt).toBe(b.receipt);
+  expect(await prisma.inquiry.count()).toBe(1);
+  const other = await captureLead({ ...inquiry, name: "Another buyer" });
+  expect(other.contactId).not.toBe(a.contactId);
+  await updateLeadStatus({ actorRole: "OWNER", id: a.id, status: "lost", outcome: "Deferred" });
+  const next = await captureLead(inquiry);
+  expect(next.previousId).toBe(a.id);
+  expect(next.contactId).toBe(a.contactId);
+});

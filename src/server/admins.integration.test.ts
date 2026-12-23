@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { auth } from "@/lib/auth";
 import { AuthorizationError, NotFoundError } from "@/lib/errors";
 import { isValidOwnerCount } from "@/lib/roles";
 import { prisma, resetDb } from "../../tests/helpers/db";
@@ -14,6 +16,49 @@ afterAll(async () => {
 });
 
 describe("createAdmin", () => {
+  it("signs in a credential account and revokes its session on logout", async () => {
+    const email = "staff@example.com",
+      password = "test-credential-only";
+    await createAdmin({ actorRole: "OWNER", name: "Staff", email, password });
+    const response = await auth.api.signInEmail({ body: { email, password }, asResponse: true });
+    expect(response.status).toBe(200);
+    const cookie = response.headers
+      .getSetCookie()
+      .map((v) => v.split(";")[0])
+      .join("; ");
+    const headers = new Headers({ cookie, origin: "http://localhost:3000" });
+    expect((await auth.api.getSession({ headers }))?.user).toMatchObject({
+      email,
+      role: "ADMIN",
+      isActive: true,
+    });
+    await auth.api.signOut({ headers });
+    expect(await auth.api.getSession({ headers })).toBeNull();
+  });
+  it("migrates legacy email-based Owner credentials without resetting the password", async () => {
+    const email = "owner@example.com";
+    const password = "fixture-password";
+    const owner = await prisma.user.create({
+      data: {
+        email,
+        name: "Owner",
+        role: "OWNER",
+        emailVerified: true,
+        accounts: {
+          create: {
+            providerId: "credential",
+            accountId: email,
+            password: await (await auth.$context).password.hash(password),
+          },
+        },
+      },
+    });
+    const sql = readFileSync("prisma/sqlite-history/0002_credential_ids/migration.sql", "utf8");
+    for (const statement of sql.split(";"))
+      if (statement.trim()) await prisma.$executeRawUnsafe(statement);
+    const result = await auth.api.signInEmail({ body: { email, password } });
+    expect(result.user.id).toBe(owner.id);
+  });
   it("lets the Owner create an Admin that persists with role ADMIN + a credential account", async () => {
     await createOwner();
 

@@ -1,7 +1,7 @@
 import type { FaqItem } from "@/lib/faq-data";
 
 // Accessible, no-JS FAQ accordion using native <details>. Reusable on the standalone /faq
-// page and (later) inline on the home page (prj.md Section 3.7).
+// page and (later) inline on the home page (requirements.md Section 3.7).
 export function FaqList({ items }: { items: FaqItem[] }) {
   return (
     <div className="divide-y divide-brand-100 rounded-xl border border-brand-100 bg-white">

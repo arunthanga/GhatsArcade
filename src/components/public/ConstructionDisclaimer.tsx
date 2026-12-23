@@ -1,4 +1,4 @@
-// Agricultural-land construction disclaimer (prj.md Section 3.4 - hard requirement).
+// Agricultural-land construction disclaimer (requirements.md Section 3.4 - hard requirement).
 // MUST be rendered as its own component, distinct from the NRI/FEMA LegalDisclaimer;
 // folding one into the other is a defect. Shown on every listing + project detail page.
 

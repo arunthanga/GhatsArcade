@@ -12,6 +12,7 @@ export type SendEmailResult = { sent: boolean; reason?: string };
 export type InquiryConfirmationInput = {
   to: string | null | undefined;
   name: string;
+  key?: string;
 };
 
 export async function sendInquiryConfirmationEmail(
@@ -42,6 +43,7 @@ export async function sendInquiryConfirmationEmail(
     const res = await fetch(RESEND_ENDPOINT, {
       method: "POST",
       headers: {
+        ...(input.key ? { "Idempotency-Key": input.key } : {}),
         Authorization: `Bearer ${apiKey}`,
         "content-type": "application/json",
       },

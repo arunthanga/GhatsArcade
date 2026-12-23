@@ -1,4 +1,4 @@
-// Soft farmhouse-support note for project detail pages (prj.md). Explains that Ghats Arcade
+// Soft farmhouse-support note for project detail pages (requirements.md). Explains that Ghats Arcade
 // can guide construction coordination within the 20%-permanent-structure / 80%-open-land
 // principle, while conversion, permissions, approvals, and legal responsibility stay with
 // the owner.

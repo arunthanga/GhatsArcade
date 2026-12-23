@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { z } from "zod/v3";
 import { AuthorizationError, NotFoundError, ValidationError } from "@/lib/errors";
 import { leadStatusUpdateSchema } from "@/lib/validation";
 import { updateLeadStatus } from "@/server/leads";
@@ -13,7 +14,13 @@ export async function PATCH(request: Request, { params }: Ctx) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const parsed = leadStatusUpdateSchema.safeParse(await request.json().catch(() => null));
+  const parsed = leadStatusUpdateSchema
+    .extend({
+      version: z.number().int(),
+      outcome: z.string().max(500).optional(),
+      visit: z.coerce.date().optional(),
+    })
+    .safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Invalid input", issues: parsed.error.flatten() },
@@ -23,7 +30,12 @@ export async function PATCH(request: Request, { params }: Ctx) {
 
   const { id } = await params;
   try {
-    const lead = await updateLeadStatus({ actorRole: user.role, id, status: parsed.data.status });
+    const lead = await updateLeadStatus({
+      actorRole: user.role,
+      id,
+      actor: user.id,
+      ...parsed.data,
+    });
     return NextResponse.json({ lead });
   } catch (error) {
     if (error instanceof AuthorizationError) {

@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { sendInquiryConfirmationEmail } from "@/lib/email";
 import { AuthorizationError } from "@/lib/errors";
 import { isLeadStatus } from "@/lib/lead-status";
 import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
@@ -36,15 +35,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true }, { status: 200 });
   }
 
-  const lead = await captureLead(inquiry);
-
-  // Best-effort confirmation email. Awaited so serverless functions don't drop the
-  // request before it sends; failures are swallowed inside the mailer.
-  if (lead.email) {
-    await sendInquiryConfirmationEmail({ to: lead.email, name: lead.name });
+  try {
+    const lead = await captureLead({ ...inquiry, isCofarmer: false });
+    return NextResponse.json({ lead: { id: lead.receipt } }, { status: 201 });
+  } catch {
+    return NextResponse.json({ error: "Unable to confirm. Please retry." }, { status: 503 });
   }
-
-  return NextResponse.json({ lead: { id: lead.id } }, { status: 201 });
 }
 
 // Owner/Admin: list leads, optionally filtered by ?status=.

@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { LeadCaptureSuccess } from "@/components/public/LeadCaptureSuccess";
 import { appendLeadQualification, BUDGET_RANGES, VISIT_READINESS } from "@/lib/lead-qualification";
+import { useIntake } from "@/lib/use-intake";
 
-// Standalone "Schedule a Site Visit" form (prj.md Section 3 / lead-capture surfaces).
+// Standalone "Schedule a Site Visit" form (requirements.md Section 3 / lead-capture surfaces).
 // Posts as a distinct `site_visit_request` lead type. Project pages deep-link here with
 // the project name (and id) pre-filled.
 type SiteVisitFormProps = {
@@ -32,12 +33,13 @@ export function SiteVisitForm({
   sourcePage,
 }: SiteVisitFormProps) {
   const [form, setForm] = useState(() => makeInitial(defaultProjectInterest));
+  const submitInquiry = useIntake();
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus("submitting");
-    const res = await fetch("/api/leads", {
+    const res = await submitInquiry("/api/leads", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -155,6 +157,11 @@ export function SiteVisitForm({
         value={form.company}
         onChange={(e) => setForm({ ...form, company: e.target.value })}
       />
+      {status === "error" && (
+        <a className="underline" href="/contact">
+          Call or WhatsApp our team
+        </a>
+      )}
       {status === "error" ? (
         <p role="alert" className="text-sm text-red-700">
           Something went wrong. Please try again.

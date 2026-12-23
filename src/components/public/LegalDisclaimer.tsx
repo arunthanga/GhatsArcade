@@ -1,4 +1,4 @@
-// Persistent legal/eligibility disclaimer (prj.md Section 3 - hard requirement).
+// Persistent legal/eligibility disclaimer (requirements.md Section 3 - hard requirement).
 // Rendered in the root footer and reused on listing pages and inquiry forms.
 
 export function LegalDisclaimer() {

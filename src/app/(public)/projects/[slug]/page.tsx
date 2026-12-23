@@ -289,7 +289,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         </div>
       </section>
 
-      {/* Bottom-of-page full inquiry, after all trust signals (prj.md Section 3.1). */}
+      {/* Bottom-of-page full inquiry, after all trust signals (requirements.md Section 3.1). */}
       <section className="mb-10 rounded-xl border border-brand-100 bg-white p-6">
         <LeadInquiryForm
           heading={`Enquire about ${project.title}`}

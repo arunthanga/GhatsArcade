@@ -1,4 +1,4 @@
-// Plain-language "How it works" explainer for the home page (prj.md-1) — a simple 3-step
+// Plain-language "How it works" explainer for the home page (requirements.md-1) — a simple 3-step
 // summary that sits above the deeper ownership-journey prose.
 
 const STEPS = [

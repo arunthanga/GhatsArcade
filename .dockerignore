@@ -9,3 +9,6 @@ test-results
 *.db
 *.db-journal
 README.md
+
+public/uploads/*
+*.db-*

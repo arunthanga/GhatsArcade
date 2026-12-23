@@ -1,4 +1,4 @@
-// Horticulture log service (prj.md Section 8). An internal, operational record of
+// Horticulture log service (requirements.md Section 8). An internal, operational record of
 // on-the-ground activity (plantation/maintenance/harvest/irrigation/pest control) per
 // project, optionally per plot. Logs are sub-records of a project, so they're gated under
 // the existing "project:manage" permission rather than a separate one. Admin/back-office

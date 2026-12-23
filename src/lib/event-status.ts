@@ -1,4 +1,4 @@
-// Pure event-status rules (prj.md Section 3). Both `upcoming` and `past` events are public
+// Pure event-status rules (requirements.md Section 3). Both `upcoming` and `past` events are public
 // (past events double as a social-proof gallery); only unknown statuses are hidden.
 
 import { EVENT_STATUSES, type EventStatus } from "@/types";

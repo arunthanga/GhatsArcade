@@ -1,4 +1,4 @@
-// Pure authorization rules for admin-account management (prj.md Section 9).
+// Pure authorization rules for admin-account management (requirements.md Section 9).
 // No DB / env / Better Auth imports here, so this is fast to unit-test and is the
 // single place the single-Owner invariant is enforced before any persistence.
 

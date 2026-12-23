@@ -83,7 +83,7 @@ export default function InAndAroundPage() {
         distances are listed on each project page.
       </p>
 
-      {/* End CTA: site-visit form (prj.md Section 3.4) */}
+      {/* End CTA: site-visit form (requirements.md Section 3.4) */}
       <section className="mt-12 rounded-xl border border-brand-100 bg-brand-50 p-6">
         <p className="mb-4 text-brand-700">
           Visit the land and explore the region — schedule a site visit and make a weekend of it.

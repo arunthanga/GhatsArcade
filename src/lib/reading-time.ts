@@ -1,4 +1,4 @@
-// Estimated reading time for blog posts (prj.md Section 3). Pure + dependency-light so it can
+// Estimated reading time for blog posts (requirements.md Section 3). Pure + dependency-light so it can
 // run on the server when a post is saved, and is unit-tested in reading-time.test.ts.
 
 const WORDS_PER_MINUTE = 200;

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import type { Role } from "@/types";
@@ -27,16 +28,18 @@ export async function createCredentialedUser(
   const ctx = await auth.$context;
   const hashed = await ctx.password.hash(input.password);
 
+  const id = randomUUID();
   const user = await prisma.user.create({
     data: {
-      email: input.email,
+      id,
+      email: input.email.trim().toLowerCase(),
       name: input.name,
       role: input.role,
       emailVerified: true,
       isActive: true,
       accounts: {
         create: {
-          accountId: input.email,
+          accountId: id,
           providerId: "credential",
           password: hashed,
         },

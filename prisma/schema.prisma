@@ -1,23 +1,11 @@
-// Ghats Arcade - Prisma schema (v4 data model, see prj.md Section 8).
+// Ghats Arcade - Prisma schema (v4 data model, see requirements.md Section 8).
 //
-// Provider is SQLite for the lightweight path (local file / Turso-libSQL in cloud).
-// NOTE: SQLite does not support Prisma `enum` or scalar list fields, so role/status
-// values are modelled as `String` (allowed values documented inline and enforced by
-// Zod + src/lib/roles.ts) and lists are modelled as relations.
-//
-// JSON columns (Project.locationDistances, Project.nearbyAttractions) use the Prisma
-// `Json` scalar, which is supported on SQLite as of Prisma ORM 6.2+ (maps to JSONB).
-//
-// The Better Auth tables (User/Session/Account/Verification) follow Better Auth's
-// expected shape; regenerate/adjust them with `npx @better-auth/cli generate`.
-
 generator client {
-  provider        = "prisma-client-js"
-  previewFeatures = ["driverAdapters"]
+  provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -29,7 +17,7 @@ model User {
   email         String    @unique
   emailVerified Boolean   @default(false)
   image         String?
-  role          String    @default("ADMIN") // "OWNER" | "ADMIN" (exactly one OWNER, see prj.md Section 9)
+  role          String    @default("ADMIN") // "OWNER" | "ADMIN" (exactly one OWNER, see requirements.md Section 9)
   isActive      Boolean   @default(true)
   // Better Auth admin-plugin fields:
   banned        Boolean?  @default(false)
@@ -38,6 +26,7 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
+  assigned         Lead[]
   sessions         Session[]
   accounts         Account[]
   listings         Listing[]         @relation("ListingCreatedBy")
@@ -98,37 +87,37 @@ model Verification {
 // --- Projects & Plots ------------------------------------------------------
 
 model Project {
-  id                            String   @id @default(cuid())
-  title                         String
-  slug                          String   @unique
-  tagline                       String?
-  theme                         String? // e.g. "Kerala Heritage" | "Food Forest" | "Wellness Farm"
-  description                   String // rich text (sanitized HTML)
-  locationDistrict              String
-  locationNearestTown           String?
-  latitude                      Float? // decimal degrees; when both set, an OSM/Leaflet map renders on the detail page
-  longitude                     Float?
-  keralaTnBorder                Boolean  @default(false)
-  locationDistances             Json? // [{ city, km, driveMinutes }]
-  totalAreaAcres                Float?
-  landRevenueClassification     String   @default("purayidam") // nilam | purayidam | converted
-  roadStatus                    String   @default("planned") // planned | in_progress | complete
-  roadSpec                      String?
-  clubhouseDescription          String?
-  waterSourceDescription        String?
-  plantationDescription         String?
-  maintenanceFeePerCentPerMonth Int? // whole rupees
-  maintenanceFeeIncludedScope   String?
-  maintenanceFeeExcludedScope   String?
+  id                             String  @id @default(cuid())
+  title                          String
+  slug                           String  @unique
+  tagline                        String?
+  theme                          String? // e.g. "Kerala Heritage" | "Food Forest" | "Wellness Farm"
+  description                    String // rich text (sanitized HTML)
+  locationDistrict               String
+  locationNearestTown            String?
+  latitude                       Float? // decimal degrees; when both set, an OSM/Leaflet map renders on the detail page
+  longitude                      Float?
+  keralaTnBorder                 Boolean @default(false)
+  locationDistances              Json? // [{ city, km, driveMinutes }]
+  totalAreaAcres                 Float?
+  landRevenueClassification      String  @default("purayidam") // nilam | purayidam | converted
+  roadStatus                     String  @default("planned") // planned | in_progress | complete
+  roadSpec                       String?
+  clubhouseDescription           String?
+  waterSourceDescription         String?
+  plantationDescription          String?
+  maintenanceFeePerCentPerMonth  Int? // whole rupees
+  maintenanceFeeIncludedScope    String?
+  maintenanceFeeExcludedScope    String?
   maintenanceFeeEscalationPolicy String?
-  commonAssetHandoverStatus     String   @default("owner_held") // owner_held | association_pending | transferred_to_association | transferred_to_panchayat
-  associationFormationTrigger   String?
-  roadHandoverToPanchayatStatus String   @default("not_initiated") // not_initiated | in_progress | complete
-  nearbyAttractions             Json? // [{ name, distanceKm, driveMinutes, description, seasonalNote }]
-  legalChecklistSummary         String?
-  status                        String   @default("draft") // draft | published | sold_out | coming_soon
-  coverPhotoUrl                 String?
-  videoEmbedUrl                 String?
+  commonAssetHandoverStatus      String  @default("owner_held") // owner_held | association_pending | transferred_to_association | transferred_to_panchayat
+  associationFormationTrigger    String?
+  roadHandoverToPanchayatStatus  String  @default("not_initiated") // not_initiated | in_progress | complete
+  nearbyAttractions              Json? // [{ name, distanceKm, driveMinutes, description, seasonalNote }]
+  legalChecklistSummary          String?
+  status                         String  @default("draft") // draft | published | sold_out | coming_soon
+  coverPhotoUrl                  String?
+  videoEmbedUrl                  String?
 
   photos           ProjectPhoto[]
   plots            Plot[]
@@ -159,15 +148,15 @@ model ProjectPhoto {
 }
 
 model Plot {
-  id            String   @id @default(cuid())
+  id            String  @id @default(cuid())
   projectId     String
-  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project       Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   plotNumber    String
   sizeCents     Float
   pricePerCent  Int // whole rupees
   totalPrice    Int // whole rupees
   positionNotes String?
-  status        String   @default("available") // available | reserved | sold
+  status        String  @default("available") // available | reserved | sold
 
   horticultureLogs HorticultureLog[]
   createdAt        DateTime          @default(now())
@@ -217,23 +206,82 @@ model ListingPhoto {
 
 // --- Leads & CRM -----------------------------------------------------------
 
+model Contact {
+  id         String   @id @default(cuid())
+  name       String
+  phone      String
+  email      String?
+  review     Boolean  @default(false)
+  suppressed Boolean  @default(false)
+  mergedInto String?
+  leads      Lead[]
+  createdAt  DateTime @default(now())
+
+  @@index([phone])
+  @@index([email])
+}
+
+model Inquiry {
+  id         String    @id @default(cuid())
+  submission String    @unique
+  leadId     String
+  lead       Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  payload    Json
+  source     String
+  received   DateTime  @default(now())
+  replied    DateTime?
+  repliedBy  String?
+  delivery   String    @default("off")
+  attempts   Int       @default(0)
+  retryAt    DateTime  @default(now())
+
+  @@index([delivery, retryAt])
+  @@index([leadId, received])
+  @@index([replied, received])
+}
+
+model Activity {
+  id        String   @id @default(cuid())
+  actor     String
+  leadId    String?
+  action    String
+  detail    String
+  createdAt DateTime @default(now())
+
+  @@index([leadId, createdAt])
+}
+
 model Lead {
-  id              String    @id @default(cuid())
-  name            String
-  email           String?
-  phone           String // stored with country code
-  whatsapp        String?
-  buyerType       String    @default("resident_indian") // resident_indian | nri | oci | foreign_citizen
-  leadType        String    @default("inquiry") // inquiry | site_visit_request | callback | lead_magnet_download
-  message         String?
-  status          String    @default("new") // new | contacted | site_visit_requested | site_visit_scheduled | negotiating | converted | lost
-  isCofarmer      Boolean   @default(false)
-  preferredDate   DateTime? // for site_visit_request
-  preferredCallSlot String?  // morning | afternoon | evening; for schedule-call callbacks
-  preferredTimezone String?  // e.g. Asia/Kolkata, Asia/Dubai, Europe/London
-  projectInterest String? // free-text / dropdown selection from a capture form
-  plotInterest    String? // which plot number/size the buyer asked about
-  sourcePage      String?
+  contactId  String?
+  contact    Contact?  @relation(fields: [contactId], references: [id])
+  assignedId String?
+  assigned   User?     @relation(fields: [assignedId], references: [id])
+  nextAction String?   @default("Respond to inquiry")
+  due        DateTime?
+  visit      DateTime?
+  visitState String?
+  closed     DateTime?
+  outcome    String?
+  previousId String?
+  version    Int       @default(0)
+  inquiries  Inquiry[]
+
+  id                String    @id @default(cuid())
+  name              String
+  email             String?
+  phone             String // stored with country code
+  whatsapp          String?
+  buyerType         String    @default("resident_indian") // resident_indian | nri | oci | foreign_citizen
+  leadType          String    @default("inquiry") // inquiry | site_visit_request | callback | lead_magnet_download
+  message           String?
+  status            String    @default("new") // new | contacted | site_visit_requested | site_visit_scheduled | negotiating | converted | lost
+  isCofarmer        Boolean   @default(false)
+  preferredDate     DateTime? // for site_visit_request
+  preferredCallSlot String? // morning | afternoon | evening; for schedule-call callbacks
+  preferredTimezone String? // e.g. Asia/Kolkata, Asia/Dubai, Europe/London
+  projectInterest   String? // free-text / dropdown selection from a capture form
+  plotInterest      String? // which plot number/size the buyer asked about
+  sourcePage        String?
 
   sourceListingId  String?
   sourceListing    Listing?       @relation(fields: [sourceListingId], references: [id], onDelete: SetNull)
@@ -245,6 +293,10 @@ model Lead {
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
+  @@index([assignedId, due])
+  @@index([contactId, createdAt])
+  @@index([phone])
+  @@index([status, sourceProjectId])
   @@index([status])
   @@index([leadType])
   @@index([sourceListingId])

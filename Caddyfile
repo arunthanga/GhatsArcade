@@ -1,0 +1,11 @@
+{$DOMAIN} {
+ encode zstd gzip
+ handle /uploads/* {
+  root * /
+  header X-Content-Type-Options nosniff
+  file_server
+ }
+ handle {
+  reverse_proxy app:3000
+ }
+}

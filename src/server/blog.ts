@@ -1,4 +1,4 @@
-// Blog / CMS service layer (prj.md Section 3). All writes funnel through here so role
+// Blog / CMS service layer (requirements.md Section 3). All writes funnel through here so role
 // checks (src/lib/roles.ts) are enforced server-side. Public reads are unauthenticated
 // but restricted to published posts via src/lib/blog-status.ts.
 

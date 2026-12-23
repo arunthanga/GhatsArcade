@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-// Sticky bottom CTA shown on small screens only (prj.md Section 3.1: "Ask them to act
+// Sticky bottom CTA shown on small screens only (requirements.md Section 3.1: "Ask them to act
 // (sticky CTA + inquiry form)"). On larger screens the inline CTA section is enough.
 export function StickyProjectCta({
   title,

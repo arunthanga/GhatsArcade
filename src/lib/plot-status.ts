@@ -1,4 +1,4 @@
-// Pure plot-status rules (prj.md Section 8). A plot's status drives the public
+// Pure plot-status rules (requirements.md Section 8). A plot's status drives the public
 // "X plots remaining" indicator: only `available` plots count as remaining.
 
 import { PLOT_STATUSES, type PlotStatus } from "@/types";

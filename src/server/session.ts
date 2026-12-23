@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { type Action, can } from "@/lib/roles";
+import { type Action, can, isRole } from "@/lib/roles";
 
 export type SessionUser = {
   id: string;
@@ -14,7 +14,7 @@ export type SessionUser = {
 // route handlers, and server actions - never a React hook.
 export async function getCurrentUser(): Promise<SessionUser | null> {
   const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user) {
+  if (!session?.user?.isActive || !isRole(session.user.role)) {
     return null;
   }
   const { id, email, name, role } = session.user as SessionUser;

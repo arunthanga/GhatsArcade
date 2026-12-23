@@ -5,6 +5,8 @@ import { listPublicEvents } from "@/server/events";
 import { listPublicListings } from "@/server/listings";
 import { listPublicProjects } from "@/server/projects";
 
+export const dynamic = "force-dynamic";
+
 // Static routes plus every publicly-visible project, listing, published blog post, and event.
 // The entry shapes are built by the pure buildSitemapEntries helper.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

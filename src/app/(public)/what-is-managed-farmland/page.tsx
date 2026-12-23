@@ -100,7 +100,7 @@ export default function WhatIsManagedFarmlandPage() {
         </div>
       </section>
 
-      {/* Honest credibility signal (prj.md Section 3.4) */}
+      {/* Honest credibility signal (requirements.md Section 3.4) */}
       <section className="mt-10 rounded-xl border border-amber-200 bg-amber-50 p-6">
         <h2 className="text-lg font-semibold text-amber-900">
           Who managed farmland is honestly not for

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-// Tag-filtered photo gallery (prj.md Section 3 — Gallery page). Tags come from the
+// Tag-filtered photo gallery (requirements.md Section 3 — Gallery page). Tags come from the
 // ProjectPhoto taxonomy plus an "events" bucket; filtering is client-side over a list the
 // server assembles from public projects + events.
 export type GalleryItem = {

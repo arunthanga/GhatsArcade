@@ -1,4 +1,4 @@
-// Project + Plot service layer (prj.md Section 3.3 / 8). All writes funnel through here
+// Project + Plot service layer (requirements.md Section 3.3 / 8). All writes funnel through here
 // so role checks (src/lib/roles.ts) run server-side. Public reads are unauthenticated
 // but restricted to publicly-visible statuses via src/lib/project-status.ts.
 //

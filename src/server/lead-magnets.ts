@@ -1,4 +1,4 @@
-// Lead-magnet service (prj.md Section 3 / 8). A lead magnet is a downloadable PDF gated
+// Lead-magnet service (requirements.md Section 3 / 8). A lead magnet is a downloadable PDF gated
 // behind a lead-capture form: the visitor exchanges contact details for the file. Admin
 // CRUD is gated via can(role, "leadMagnet:manage"); public reads expose active magnets
 // only. The actual capture-in-exchange-for-file flow lives in `recordDownload`.
@@ -84,6 +84,9 @@ export async function listAllLeadMagnets(args: { actorRole: unknown }) {
 export async function recordDownload(args: {
   id: string;
   lead: {
+    submission?: string;
+    campaign?: string;
+    language?: string;
     name: string;
     phone: string;
     email?: string;
@@ -97,23 +100,24 @@ export async function recordDownload(args: {
     return null;
   }
 
-  await captureLead({
-    name: args.lead.name,
-    phone: args.lead.phone,
-    email: args.lead.email,
-    whatsapp: args.lead.whatsapp,
-    buyerType: "resident_indian",
-    leadType: "lead_magnet_download",
-    isCofarmer: false,
-    projectInterest: `Lead magnet: ${magnet.title}`,
-    sourceBlogPostId: args.lead.sourceBlogPostId,
-    sourcePage: args.lead.sourcePage,
-  });
-
-  await prisma.leadMagnetAsset.update({
-    where: { id: magnet.id },
-    data: { downloadCount: { increment: 1 } },
-  });
+  await captureLead(
+    {
+      submission: args.lead.submission,
+      campaign: args.lead.campaign,
+      language: args.lead.language,
+      name: args.lead.name,
+      phone: args.lead.phone,
+      email: args.lead.email,
+      whatsapp: args.lead.whatsapp,
+      buyerType: "resident_indian",
+      leadType: "lead_magnet_download",
+      isCofarmer: false,
+      projectInterest: `Lead magnet: ${magnet.title}`,
+      sourceBlogPostId: args.lead.sourceBlogPostId,
+      sourcePage: args.lead.sourcePage,
+    },
+    magnet.id,
+  );
 
   return { fileUrl: magnet.fileUrl, title: magnet.title };
 }

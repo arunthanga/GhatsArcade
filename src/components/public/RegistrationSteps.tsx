@@ -1,6 +1,6 @@
-// "How to Register" step-by-step (prj.md Section 3.4, line 313): KYC → booking → payment
+// "How to Register" step-by-step (requirements.md Section 3.4, line 313): KYC → booking → payment
 // options → sale deed → sub-registrar → ownership. Making the process visible removes the
-// buyer paralysis described in prj.md ("they don't know how to buy it"). Generic + reusable.
+// buyer paralysis described in requirements.md ("they don't know how to buy it"). Generic + reusable.
 
 const STEPS: { title: string; detail: string }[] = [
   {

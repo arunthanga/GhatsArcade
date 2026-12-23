@@ -1,4 +1,4 @@
-// Builds wa.me click-to-chat links with pre-filled context (prj.md Section 3).
+// Builds wa.me click-to-chat links with pre-filled context (requirements.md Section 3).
 // Pure and side-effect free so it is trivial to test first.
 
 /** Removes everything except digits from a phone number. */

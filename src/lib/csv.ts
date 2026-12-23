@@ -1,4 +1,4 @@
-// CSV serialization (Owner-only export, prj.md Section 9). Pure + dependency-free so
+// CSV serialization (Owner-only export, requirements.md Section 9). Pure + dependency-free so
 // the escaping rules are unit-tested independently of the export service/route.
 //
 // Follows RFC 4180: fields containing a comma, double-quote, CR or LF are wrapped in

@@ -1,4 +1,4 @@
-// Event service layer (prj.md Section 3 / 8). All writes funnel through here so role
+// Event service layer (requirements.md Section 3 / 8). All writes funnel through here so role
 // checks (src/lib/roles.ts, "event:manage") run server-side. Public reads are
 // unauthenticated but restricted to publicly-visible statuses via src/lib/event-status.ts.
 

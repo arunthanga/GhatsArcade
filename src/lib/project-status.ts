@@ -1,10 +1,10 @@
-// Pure project-status rules (prj.md Section 3.1 / 8). No DB/env imports so it stays
+// Pure project-status rules (requirements.md Section 3.1 / 8). No DB/env imports so it stays
 // easy to reason about and is the single source of truth for public visibility and
 // legal status changes. Unknown statuses fail closed.
 
 import { PROJECT_STATUSES, type ProjectStatus } from "@/types";
 
-// Statuses visible to anonymous public visitors. Per prj.md, "Sold Out projects remain
+// Statuses visible to anonymous public visitors. Per requirements.md, "Sold Out projects remain
 // visible" (proof that plots actually sell), and "Coming Soon" builds anticipation.
 // Only `draft` is hidden.
 export const PUBLIC_PROJECT_STATUSES: readonly ProjectStatus[] = [

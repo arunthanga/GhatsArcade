@@ -1,4 +1,4 @@
-// Pure lead-status pipeline rules (prj.md Section 3/8). No DB/env imports so it is
+// Pure lead-status pipeline rules (requirements.md Section 3/8). No DB/env imports so it is
 // fast to unit-test and is the single source of truth for legal status changes.
 // Unknown statuses fail closed.
 

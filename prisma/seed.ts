@@ -3,7 +3,7 @@ import { isValidOwnerCount } from "@/lib/roles";
 import { createCredentialedUser } from "@/server/users";
 
 // Seeds the single OWNER (Super Admin) account with a working email/password
-// credential, enforcing the prj.md Section 9 invariant that exactly one OWNER exists.
+// credential, enforcing the requirements.md Section 9 invariant that exactly one OWNER exists.
 // Idempotent: re-running does nothing once an Owner is present.
 async function main() {
   const email = process.env.OWNER_EMAIL;

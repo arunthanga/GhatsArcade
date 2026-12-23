@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useIntake } from "@/lib/use-intake";
 
 // Low-friction, 3-field capture for the project detail page, placed right after the
-// plot grid (prj.md Section 3.1). Framed as "hold a plot for 48h", not "sign up".
+// plot grid (requirements.md Section 3.1). Framed as "hold a plot for 48h", not "sign up".
 type PlotHoldFormProps = {
   sourceProjectId: string;
   projectInterest: string;
@@ -14,12 +15,13 @@ const initial = { name: "", phone: "", plotInterest: "", company: "" };
 
 export function PlotHoldForm({ sourceProjectId, projectInterest, sourcePage }: PlotHoldFormProps) {
   const [form, setForm] = useState(initial);
+  const submitInquiry = useIntake();
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus("submitting");
-    const res = await fetch("/api/leads", {
+    const res = await submitInquiry("/api/leads", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -89,6 +91,11 @@ export function PlotHoldForm({ sourceProjectId, projectInterest, sourcePage }: P
         value={form.company}
         onChange={(e) => setForm({ ...form, company: e.target.value })}
       />
+      {status === "error" && (
+        <a className="underline" href="/contact">
+          Call or WhatsApp our team
+        </a>
+      )}
       {status === "error" ? (
         <p role="alert" className="text-sm text-red-700">
           Something went wrong. Please try again.

@@ -7,7 +7,7 @@ type WhatsAppButtonProps = {
   className?: string;
 };
 
-// Click-to-chat button (prj.md Section 3). Link construction lives in src/lib/whatsapp.ts
+// Click-to-chat button (requirements.md Section 3). Link construction lives in src/lib/whatsapp.ts
 // so it is unit-tested independently of this component.
 export function WhatsAppButton({
   phone,

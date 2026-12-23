@@ -1,4 +1,4 @@
-// Inline buyer-eligibility note shown above the listing inquiry form (prj.md-1).
+// Inline buyer-eligibility note shown above the listing inquiry form (requirements.md-1).
 //
 // NOTE FOR THE OWNER: the wording below is intentionally neutral and non-committal — it is
 // a placeholder that must be reviewed/finalised with legal counsel before launch. It is not

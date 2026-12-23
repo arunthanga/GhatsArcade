@@ -25,10 +25,10 @@ vi.mock("@/lib/auth", () => ({
 import { getCurrentUser, requirePermission, requireUser } from "./session";
 
 const ownerSession = {
-  user: { id: "u1", email: "owner@example.com", name: "Owner", role: "OWNER" },
+  user: { isActive: true, id: "u1", email: "owner@example.com", name: "Owner", role: "OWNER" },
 };
 const adminSession = {
-  user: { id: "u2", email: "admin@example.com", name: "Admin", role: "ADMIN" },
+  user: { isActive: true, id: "u2", email: "admin@example.com", name: "Admin", role: "ADMIN" },
 };
 
 beforeEach(() => {
@@ -46,6 +46,13 @@ describe("getCurrentUser", () => {
     });
   });
 
+  it.each([
+    { isActive: false },
+    { role: "UNKNOWN" },
+  ])("rejects invalid staff status %o", async (change) => {
+    getSession.mockResolvedValue({ user: { ...adminSession.user, ...change } });
+    expect(await getCurrentUser()).toBeNull();
+  });
   it("returns null when there is no session", async () => {
     getSession.mockResolvedValue(null);
     await expect(getCurrentUser()).resolves.toBeNull();

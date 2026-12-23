@@ -72,7 +72,7 @@ export default function LegalChecklistPage() {
         <RegistrationSteps />
       </div>
 
-      {/* End CTA: WhatsApp deep-link with a pre-filled message (prj.md Section 3.4) */}
+      {/* End CTA: WhatsApp deep-link with a pre-filled message (requirements.md Section 3.4) */}
       <section className="mt-2 rounded-xl border border-brand-100 bg-brand-50 p-6">
         <h2 className="text-lg font-semibold text-brand-900">
           Want to review the documents for a specific project before visiting?

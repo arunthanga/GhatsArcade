@@ -1,3 +1,5 @@
+**Production launch for [ghatsarcade.in](https://ghatsarcade.in)** — follow [DEPLOY.md](DEPLOY.md).
+
 # Ghats Arcade
 
 > **A farmland for your family**
@@ -6,7 +8,7 @@ A marketing and lead-generation website for a managed farmland business that hel
 
 > This is **not** an e-commerce or transactional property marketplace. There are no online payments, escrow, or legal title transfers. Ghats Arcade is a lead-generation and content-marketing platform with an admin/CRM backend for managing listings, leads, and follow-ups — including direct WhatsApp contact.
 
-The canonical, always-up-to-date project specification lives in [prj.md](prj.md). This README is a generated summary of it.
+The canonical, always-up-to-date project specification lives in [requirements.md](requirements.md). This README is a generated summary of it.
 
 ---
 
@@ -104,22 +106,20 @@ The site's job is to showcase land listings attractively, rank well in search en
 |---|---|---|
 | Language | **TypeScript** | Apache-2.0 |
 | Framework (UI + API) | **Next.js (App Router) + React** | MIT |
-| Database (primary, lightweight) | **SQLite** locally (file / in-memory for tests) + **Turso / libSQL** in the cloud | Public domain / MIT |
-| Database (scale-up path) | **PostgreSQL** via Neon / Supabase | PostgreSQL License |
-| ORM | **Prisma ≥ 6.2** (native `Json` columns on SQLite need 6.2+) | Apache-2.0 |
-| Auth | **Better Auth** (Auth.js/NextAuth as fallback) | MIT |
+| Database | PostgreSQL 19 | PostgreSQL License |
+| ORM | **Prisma ≥ 6.2** (native `Json` columns on PostgreSQL need 6.2+) | Apache-2.0 |
+| Auth | **Better Auth** | MIT |
 | Validation | **Zod** | MIT |
 | Styling / UI | **Tailwind CSS** + **shadcn/ui** | MIT |
-| Forms | **React Hook Form** | MIT |
+| Forms | React forms + Zod | MIT |
 | Rich text | **As built:** project + event descriptions authored with a lightweight in-app WYSIWYG editor, sanitised with **sanitize-html** on write, rendered as HTML. Blog bodies are plain text (line breaks preserved). TipTap is not a current dependency | MIT |
 | Maps | **Leaflet + react-leaflet** with OpenStreetMap tiles (free, no API key) — *wired on the project-detail page (per-project lat/lng) and the contact page (office location via env)* | BSD-2-Clause |
 | Media storage | Upload to **local disk / Docker volume**, processed with **sharp**; lead-magnet PDF + gallery uploads (SeaweedFS / object-storage tier later) | Apache-2.0 |
 | Testing | **Vitest**, **React Testing Library**, **Playwright** (E2E, Phase 2) | MIT / Apache-2.0 |
 | Lint / format | **Biome** (or ESLint + Prettier) | permissive |
-| SEO | Next.js Metadata API, **next-sitemap**, schema.org JSON-LD | MIT |
+| SEO | Next.js Metadata API, app/sitemap.ts, schema.org JSON-LD | MIT |
 | Deployment | **Docker Compose** (self-host / VPS / Coolify) | Apache-2.0 |
 
-> **Database rule:** keep the **same engine in local and cloud** (SQLite ↔ Turso, or Postgres ↔ Neon) to avoid SQL-dialect drift. Prisma abstracts the swap down to mostly a connection-string/adapter change.
 
 ---
 
@@ -133,7 +133,7 @@ The site's job is to showcase land listings attractively, rank well in search en
 - Security-critical paths (auth, role checks, single-Owner invariant) should still be **manually verified** before any real data is stored.
 - Vitest + React Testing Library remain installed and usable; existing tests are kept, just not required for every change.
 
-**Switching to strict TDD (when needed):** Red → Green → Refactor, no production code without a failing test first, `prj.md` as the source of truth, and 100% branch coverage for security-critical logic in `src/lib/roles.ts`. See Section 6 of [prj.md](prj.md) for the full methodology and how to activate it.
+**Switching to strict TDD (when needed):** Red → Green → Refactor, no production code without a failing test first, `requirements.md` as the source of truth, and 100% branch coverage for security-critical logic in `src/lib/roles.ts`. See Section 6 of [requirements.md](requirements.md) for the full methodology and how to activate it.
 
 ---
 
@@ -144,7 +144,7 @@ A single Next.js App Router app (frontend + API routes together), with Prisma, c
 ```text
 GhatsArcade/
 ├─ README.md
-├─ prj.md                        # canonical spec (source of truth)
+├─ requirements.md                        # canonical spec (source of truth)
 ├─ CONTRIBUTING.md               # workflow + quality gate
 ├─ SECURITY.md                   # vulnerability reporting policy
 ├─ CHANGELOG.md
@@ -156,10 +156,9 @@ GhatsArcade/
 ├─ .editorconfig · .gitattributes · .nvmrc
 ├─ .env.example                  # DB, auth, WhatsApp, site URL, UPLOAD_* media settings
 ├─ .gitignore · .dockerignore
-├─ docker-compose.yml            # Next.js app + SQLite volume + /app/public/uploads media volume
+├─ docker-compose.yml            # Next.js app + PostgreSQL volume + /media media volume
 ├─ Dockerfile
 ├─ vitest.config.ts
-├─ next-sitemap.config.js
 │
 ├─ .github/                      # CI, Dependabot, CODEOWNERS, PR template
 ├─ .vscode/                      # recommended extensions + Biome-on-save
@@ -298,7 +297,7 @@ public/uploads/
 └─ misc/            # fallback for anything uncategorised
 ```
 
-The category allowlist is defined once in `src/lib/uploads.ts` (`UPLOAD_CATEGORIES`); the API rejects/falls back any value outside it. This keeps the media library **browsable and back-up-friendly** (e.g. snapshot just `projects/`), and maps cleanly onto a single mounted volume in production (`/app/public/uploads`). Swapping to object storage (S3/R2/SeaweedFS) later means changing only `src/lib/uploads.ts`, not any caller.
+The category list and filesystem provider are in src/lib/storage.ts. Compose mounts the media volume at /media and Caddy serves it under /uploads/.
 
 **Media Library (`/admin/media`).** Beyond the inline uploaders on each form, the Control Room has a dedicated **Media Library** page that lists every stored asset across all category folders. Admins can filter by category, copy a public URL to reuse an existing asset, open it in a new tab, delete what's stale, and upload new files inline (pick a category, then choose a file). It's backed by the server-only `src/server/media.ts` (`listMedia`/`deleteMedia`, both hardened against path traversal) and an auth-gated `GET`/`DELETE /api/media`.
 
@@ -306,27 +305,22 @@ The category allowlist is defined once in `src/lib/uploads.ts` (`UPLOAD_CATEGORI
 
 ## Getting Started
 
-> The repository is scaffolded (structure, configs, Prisma schema, the `roles` and `whatsapp`
-> modules + tests). Dependencies are **not installed yet** — `package.json` pins third-party
-> versions as `"latest"`, so run `pnpm install` once and commit the generated `pnpm-lock.yaml`
-> to lock them. Tests are written but have not been executed/verified here.
-
 ### Prerequisites
-- Node.js 20 (see [.nvmrc](.nvmrc)) and **pnpm** (>=9)
+- Node.js 24 (see [.nvmrc](.nvmrc)) and **pnpm** (>=9)
 - Docker + Docker Compose (for self-hosting / local Postgres on the scale-up path)
 
 ### Setup
 
 ```bash
 # 1. Install dependencies
-pnpm install
+pnpm install --frozen-lockfile
 
 # 2. Create your environment file and fill in values
 cp .env.example .env
 
 # 3. Generate the Prisma client, run migrations, and seed the single Owner
 pnpm prisma generate
-pnpm prisma migrate dev
+pnpm prisma migrate deploy
 pnpm prisma db seed
 
 # 4. Start the dev server
@@ -336,11 +330,8 @@ pnpm dev
 `.env` (illustrative):
 
 ```bash
-# SQLite (local file)
-DATABASE_URL="file:./dev.db"
-# Turso / libSQL (cloud) — used in production instead of the local file
-# DATABASE_URL="libsql://<your-db>.turso.io"
-# DATABASE_AUTH_TOKEN="<turso-token>"
+# Local PostgreSQL
+DATABASE_URL="postgresql://ghats:replace@localhost:5432/ghats"
 
 BETTER_AUTH_SECRET="<random-secret>"
 BETTER_AUTH_URL="http://localhost:3000"
@@ -376,12 +367,12 @@ RESEND_FROM_EMAIL="Ghats Arcade <onboarding@resend.dev>"
 > Staff reach the admin "Control Room" directly at `/admin` (a dark, sidebar UI distinct from
 > the marketing site). Media uploads are accepted only from authenticated Owner/Admin users
 > via `POST /api/uploads`; images are optimised to WebP with `sharp`, PDFs/videos are stored
-> behind an allowlist. For Docker, mount a volume at `/app/public/uploads` so uploads persist.
+> behind an allowlist. For Docker, mount a volume at `/media` so uploads persist.
 
 ### Run with Docker
 
 ```bash
-docker compose up --build
+bash scripts/launch.sh
 ```
 
 ---
@@ -397,8 +388,9 @@ Per the strict TDD workflow — write failing tests first, then implement.
 - **E2E** (`tests/e2e/`) is Playwright, deferred to Phase 2.
 
 ```bash
-pnpm test                 # Vitest co-located unit + component + integration (watch)
-pnpm test run             # single run (CI)
+pnpm test                 # Vitest co-located unit + component (watch)
+pnpm test:run             # single run
+pnpm test:integration     # isolated PostgreSQL migration and DB tests
 pnpm test --coverage      # coverage report (roles/permissions must hit 100% branches)
 pnpm test:regression      # run regression suite on demand (tests/regression/)
 pnpm test:report          # generate test/coverage report into tests/reports/
@@ -416,7 +408,7 @@ pnpm test:report          # generate test/coverage report into tests/reports/
 
 > Note: these scripts are defined in `package.json`. They run once dependencies are installed (`pnpm install`).
 
-**Continuous Integration:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pushes and PRs to `main` — it installs deps (frozen lockfile), runs `prisma generate`, `pnpm check` (Biome), `pnpm typecheck`, and `pnpm test:coverage`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the TDD workflow and pre-PR checklist.
+**Continuous Integration:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pushes and PRs to `main` — it installs deps (frozen lockfile), runs `prisma generate`, `pnpm check` (Biome), `pnpm typecheck`, integration tests, a Docker production build, and `pnpm test:coverage`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the TDD workflow and pre-PR checklist.
 
 ---
 
@@ -449,7 +441,7 @@ pnpm test:report          # generate test/coverage report into tests/reports/
 
 ## Data Model
 
-Full v4 model (see [prj.md](prj.md) Section 8 and the ERD in [docs/ERD.md](docs/ERD.md); authoritative schema is [prisma/schema.prisma](prisma/schema.prisma)):
+Full v4 model (see [requirements.md](requirements.md) Section 8 and the ERD in [docs/ERD.md](docs/ERD.md); authoritative schema is [prisma/schema.prisma](prisma/schema.prisma)):
 
 - **User** — `id, name, email, role (OWNER | ADMIN), is_active, ...`
 - **Project** *(parent land parcel → many Plots)* — `id, title, slug, tagline, theme, description (rich text), location_*, latitude?, longitude?, kerala_tn_border, location_distances (JSON), total_area_acres, land_revenue_classification (nilam | purayidam | converted), road_status/spec, clubhouse/water/plantation descriptions, maintenance_fee_*, common_asset_handover_status, road_handover_to_panchayat_status, nearby_attractions (JSON), legal_checklist_summary, status (draft | published | sold_out | coming_soon), cover_photo_url, video_embed_url, photos[], created_by, ...` *(project pages also explain optional clubhouse/farmhouse support, the 20% permanent-structure / 80% open-land principle, and owner-side legal responsibility for conversion/approvals)*
@@ -463,14 +455,13 @@ Full v4 model (see [prj.md](prj.md) Section 8 and the ERD in [docs/ERD.md](docs/
 - **LeadMagnetAsset** — `id, title, file_url, download_count, is_active, created_by, ...`
 - **FollowUpNote** *(sub-entity of Lead)* — `id, lead_id, author, note_text, contact_method (whatsapp | call | email | in_person | site_visit), created_at`
 
-> SQLite has no native enums/arrays, so statuses are `String` (validated by Zod + `src/lib/roles.ts`), photo lists are relation tables (`ProjectPhoto`, `ListingPhoto`, `EventPhoto`), and `location_distances`/`nearby_attractions` use Prisma's `Json` scalar (SQLite support requires Prisma ≥ 6.2).
 
 ---
 
 ## Deployment
 
-- **Primary:** self-host via **Docker Compose** on a low-cost VPS, or use **Coolify** (Apache-2.0) as a self-hosted PaaS. The app ships with a SQLite volume; the Postgres scale-up path adds a Postgres service.
-- **Cloud database:** **Turso** (SQLite/libSQL) or **Neon / Supabase** (Postgres) free tiers — both permit commercial use.
+- **Primary:** self-host via **Docker Compose** on a low-cost VPS, or use **Coolify** (Apache-2.0) as a self-hosted PaaS. The app ships with a PostgreSQL volume; see the release procedure below.
+
 - **Caveat:** **Vercel's free Hobby tier prohibits commercial use.** Since Ghats Arcade is a commercial site, Hobby is not an option; use a paid tier or self-host. Truly-free-and-commercial hosting is limited, so a low-cost VPS (a few USD/month) is the realistic baseline.
 - **Baseline hardening:** `next.config.mjs` sends conservative security response headers on every route (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `X-DNS-Prefetch-Control`, `Permissions-Policy`) and disables the `X-Powered-By` header. A Content-Security-Policy is deferred until the third-party origin set (map tiles, fonts, analytics) is finalised.
 
@@ -505,3 +496,7 @@ The final application code is intended to remain **private/proprietary**. Techno
 
 - **Project license:** **proprietary / all rights reserved** — see [LICENSE](LICENSE). `package.json` is marked `"private": true` and `"license": "UNLICENSED"` so it is never accidentally published. This applies to the project's own code; third-party dependencies remain under their permissive licenses (see [License Policy](#license-policy)).
 - **Domain & branding:** not yet acquired — **TBD**. Placeholder branding (name "Ghats Arcade", tagline "A farmland for your family") is used until real assets are provided. This is a known gap to revisit before public launch.
+
+## Release and recovery
+
+See [DEPLOY.md](DEPLOY.md) for PostgreSQL, migration and backup instructions.

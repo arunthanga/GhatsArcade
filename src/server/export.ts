@@ -1,4 +1,4 @@
-// Owner-only data export (prj.md Section 9). Gated server-side via can(role, "data:export")
+// Owner-only data export (requirements.md Section 9). Gated server-side via can(role, "data:export")
 // so Admins can never export. Builds predictable, fixed-column CSVs from Prisma using the
 // pure serializer in src/lib/csv.ts.
 

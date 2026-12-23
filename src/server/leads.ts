@@ -1,4 +1,4 @@
-// Lead capture + CRM service layer (prj.md Section 3). Public capture is open;
+// Lead capture + CRM service layer (requirements.md Section 3). Public capture is open;
 // status updates and follow-up notes require an authenticated Owner/Admin. All writes
 // funnel through here so role checks (src/lib/roles.ts) and the status pipeline
 // (src/lib/lead-status.ts) are enforced server-side, never only in the UI.
@@ -47,7 +47,8 @@ async function resolveRef(
 
 // Canonical storage form: +{digits}. Makes dedup lookups index-friendly going forward.
 function canonicalPhone(phone: string): string {
-  const digits = normalizePhone(phone);
+  const raw = normalizePhone(phone);
+  const digits = raw.length === 10 && !phone.trim().startsWith("+") ? "91" + raw : raw;
   return digits.length > 0 ? `+${digits}` : phone.trim();
 }
 
@@ -92,104 +93,130 @@ function mergeMessage(existing: string | null, incoming: string | null): string 
   return capMessageHistory(merged);
 }
 
-async function findExistingLeadByPhone(phone: string) {
-  const digits = normalizePhone(phone);
-  if (!digits) {
-    return null;
-  }
+export async function captureLead(data: LeadInquiryInput, magnetId?: string, actor = "public") {
+  const submission = data.submission ?? crypto.randomUUID();
+  const phone = canonicalPhone(data.phone);
+  return prisma.$transaction(async (tx) => {
+    // Serialize only submissions matching the same key or phone.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(11,hashtext(${submission}))`;
+    const prior = await tx.inquiry.findUnique({ where: { submission }, include: { lead: true } });
+    if (prior) return { ...prior.lead, receipt: prior.id };
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(12,hashtext(${phone}))`;
+    const owner = await tx.user.findFirstOrThrow({ where: { role: "OWNER", isActive: true } });
+    const matches = await tx.contact.findMany({ where: { phone } });
+    const same = matches.filter(
+      (c) =>
+        c.name.trim().toLowerCase() === data.name.trim().toLowerCase() &&
+        (!data.email || !c.email || c.email.toLowerCase() === data.email.toLowerCase()),
+    );
+    const contact =
+      same.length === 1
+        ? same[0]
+        : await tx.contact.create({
+            data: { name: data.name, phone, email: data.email || null, review: matches.length > 0 },
+          });
+    if (!contact.email && data.email)
+      await tx.contact.update({ where: { id: contact.id }, data: { email: data.email } });
+    const due = new Date(Date.now() + 86400000);
+    const [sourceListingId, sourceProjectId, sourceBlogPostId] = await Promise.all([
+      resolveRef(data.sourceListingId, (id) =>
+        tx.listing.findUnique({ where: { id }, select: { id: true } }),
+      ),
+      resolveRef(data.sourceProjectId, (id) =>
+        tx.project.findUnique({ where: { id }, select: { id: true } }),
+      ),
+      resolveRef(data.sourceBlogPostId, (id) =>
+        tx.blogPost.findUnique({ where: { id }, select: { id: true } }),
+      ),
+    ]);
 
-  const canonical = canonicalPhone(phone);
-  const exact = await prisma.lead.findFirst({
-    where: { OR: [{ phone }, { phone: canonical }] },
-    orderBy: { createdAt: "desc" },
-  });
-  if (exact) {
-    return exact;
-  }
-
-  // Legacy rows with spaced/hyphenated numbers: narrow by suffix instead of scanning
-  // the whole table (review fix — the prior implementation loaded every lead).
-  const suffix = digits.slice(-10);
-  if (suffix.length < 10) {
-    return null;
-  }
-
-  const candidates = await prisma.lead.findMany({
-    where: { phone: { contains: suffix } },
-    orderBy: { createdAt: "desc" },
-    take: 25,
-  });
-  return candidates.find((lead) => normalizePhone(lead.phone) === digits) ?? null;
-}
-
-// Public, unauthenticated. Source references that do not resolve are stored as null
-// rather than rejected. `leadType` records which capture surface the lead used.
-//
-// Deduplication: a second enquiry from a phone number we already hold is merged into
-// the existing lead (enriching any missing contact details and appending the new
-// message) rather than creating a duplicate CRM record.
-export async function captureLead(data: LeadInquiryInput) {
-  const [sourceListingId, sourceProjectId, sourceBlogPostId] = await Promise.all([
-    resolveRef(data.sourceListingId, (id) =>
-      prisma.listing.findUnique({ where: { id }, select: { id: true } }),
-    ),
-    resolveRef(data.sourceProjectId, (id) =>
-      prisma.project.findUnique({ where: { id }, select: { id: true } }),
-    ),
-    resolveRef(data.sourceBlogPostId, (id) =>
-      prisma.blogPost.findUnique({ where: { id }, select: { id: true } }),
-    ),
-  ]);
-
-  const existing = await findExistingLeadByPhone(data.phone);
-
-  if (existing) {
-    return prisma.lead.update({
-      where: { id: existing.id },
+    const where = {
+      contactId: contact.id,
+      sourceProjectId,
+      sourceListingId,
+      projectInterest: data.projectInterest || null,
+    };
+    const existing = await tx.lead.findFirst({
+      where: { ...where, status: { notIn: ["converted", "lost"] } },
+    });
+    const previous = existing
+      ? null
+      : await tx.lead.findFirst({ where, orderBy: { createdAt: "desc" } });
+    const lead = existing
+      ? await tx.lead.update({
+          where: { id: existing.id, version: existing.version },
+          data: {
+            version: { increment: 1 },
+            due: existing.due && existing.due < due ? existing.due : due,
+            // Enrich only fields we did not already have — never clobber CRM data.
+            name: existing.name.trim().length > 0 ? existing.name : data.name,
+            email: existing.email ?? (data.email ? data.email : null),
+            whatsapp: existing.whatsapp ?? (data.whatsapp ? data.whatsapp : null),
+            preferredDate: existing.preferredDate ?? data.preferredDate ?? null,
+            preferredCallSlot: existing.preferredCallSlot ?? data.preferredCallSlot ?? null,
+            preferredTimezone:
+              existing.preferredTimezone ??
+              (data.preferredTimezone ? data.preferredTimezone : null),
+            projectInterest:
+              existing.projectInterest ?? (data.projectInterest ? data.projectInterest : null),
+            plotInterest: existing.plotInterest ?? (data.plotInterest ? data.plotInterest : null),
+            sourcePage: existing.sourcePage ?? (data.sourcePage ? data.sourcePage : null),
+            sourceListingId: existing.sourceListingId ?? sourceListingId,
+            sourceProjectId: existing.sourceProjectId ?? sourceProjectId,
+            sourceBlogPostId: existing.sourceBlogPostId ?? sourceBlogPostId,
+            leadType: preferredLeadType(existing.leadType, data.leadType),
+            phone: canonicalPhone(existing.phone),
+            message: mergeMessage(existing.message, data.message ? data.message : null),
+          },
+        })
+      : await tx.lead.create({
+          data: {
+            contactId: contact.id,
+            assignedId: owner.id,
+            due,
+            previousId: previous?.id,
+            visitState: data.leadType === "site_visit_request" ? "requested" : null,
+            name: data.name,
+            email: data.email ? data.email : null,
+            phone: canonicalPhone(data.phone),
+            whatsapp: data.whatsapp ? data.whatsapp : null,
+            buyerType: data.buyerType,
+            leadType: data.leadType,
+            message: data.message ? data.message : null,
+            isCofarmer: data.isCofarmer,
+            preferredDate: data.preferredDate ?? null,
+            preferredCallSlot: data.preferredCallSlot ?? null,
+            preferredTimezone: data.preferredTimezone ? data.preferredTimezone : null,
+            projectInterest: data.projectInterest ? data.projectInterest : null,
+            plotInterest: data.plotInterest ? data.plotInterest : null,
+            sourcePage: data.sourcePage ? data.sourcePage : null,
+            status: "new",
+            sourceListingId,
+            sourceProjectId,
+            sourceBlogPostId,
+          },
+        });
+    const receipt = await tx.inquiry.create({
       data: {
-        // Enrich only fields we did not already have — never clobber CRM data.
-        name: existing.name.trim().length > 0 ? existing.name : data.name,
-        email: existing.email ?? (data.email ? data.email : null),
-        whatsapp: existing.whatsapp ?? (data.whatsapp ? data.whatsapp : null),
-        preferredDate: existing.preferredDate ?? data.preferredDate ?? null,
-        preferredCallSlot: existing.preferredCallSlot ?? data.preferredCallSlot ?? null,
-        preferredTimezone:
-          existing.preferredTimezone ?? (data.preferredTimezone ? data.preferredTimezone : null),
-        projectInterest:
-          existing.projectInterest ?? (data.projectInterest ? data.projectInterest : null),
-        plotInterest: existing.plotInterest ?? (data.plotInterest ? data.plotInterest : null),
-        sourcePage: existing.sourcePage ?? (data.sourcePage ? data.sourcePage : null),
-        sourceListingId: existing.sourceListingId ?? sourceListingId,
-        sourceProjectId: existing.sourceProjectId ?? sourceProjectId,
-        sourceBlogPostId: existing.sourceBlogPostId ?? sourceBlogPostId,
-        leadType: preferredLeadType(existing.leadType, data.leadType),
-        phone: canonicalPhone(existing.phone),
-        message: mergeMessage(existing.message, data.message ? data.message : null),
+        submission,
+        leadId: lead.id,
+        payload: JSON.parse(JSON.stringify(data)),
+        source: data.sourcePage || data.leadType,
+        delivery:
+          actor === "public" && data.email && !contact.suppressed && process.env.RESEND_API_KEY
+            ? "pending"
+            : "off",
       },
     });
-  }
-
-  return prisma.lead.create({
-    data: {
-      name: data.name,
-      email: data.email ? data.email : null,
-      phone: canonicalPhone(data.phone),
-      whatsapp: data.whatsapp ? data.whatsapp : null,
-      buyerType: data.buyerType,
-      leadType: data.leadType,
-      message: data.message ? data.message : null,
-      isCofarmer: data.isCofarmer,
-      preferredDate: data.preferredDate ?? null,
-      preferredCallSlot: data.preferredCallSlot ?? null,
-      preferredTimezone: data.preferredTimezone ? data.preferredTimezone : null,
-      projectInterest: data.projectInterest ? data.projectInterest : null,
-      plotInterest: data.plotInterest ? data.plotInterest : null,
-      sourcePage: data.sourcePage ? data.sourcePage : null,
-      status: "new",
-      sourceListingId,
-      sourceProjectId,
-      sourceBlogPostId,
-    },
+    await tx.activity.create({
+      data: { actor, action: "Opened inquiry", leadId: lead.id, detail: receipt.id },
+    });
+    if (magnetId)
+      await tx.leadMagnetAsset.update({
+        where: { id: magnetId },
+        data: { downloadCount: { increment: 1 } },
+      });
+    return { ...lead, receipt: receipt.id };
   });
 }
 
@@ -215,11 +242,14 @@ export async function updateLeadStatus(args: {
   actorRole: unknown;
   id: string;
   status: LeadStatus;
+  actor?: string;
+  version?: number;
+  outcome?: string;
+  visit?: Date;
 }) {
   assertCanUpdate(args.actorRole);
   const existing = await prisma.lead.findUnique({
     where: { id: args.id },
-    select: { id: true, status: true },
   });
   if (!existing) {
     throw new NotFoundError("Lead not found.");
@@ -227,10 +257,34 @@ export async function updateLeadStatus(args: {
   if (!canTransitionLeadStatus(existing.status, args.status)) {
     throw new ValidationError(`Cannot change status from ${existing.status} to ${args.status}.`);
   }
-  return prisma.lead.update({
-    where: { id: args.id },
-    data: { status: args.status },
-    include: LEAD_INCLUDE,
+  const closed = ["lost", "converted"].includes(args.status);
+  if (closed && !args.outcome?.trim())
+    throw new ValidationError("Enter a loss reason or the converted property.");
+  if (args.status === "site_visit_scheduled" && !args.visit)
+    throw new ValidationError("Confirm the visit date and time.");
+  return prisma.$transaction(async (tx) => {
+    const changed = await tx.lead.updateMany({
+      where: { id: args.id, version: args.version ?? existing.version, status: existing.status },
+      data: {
+        status: args.status,
+        version: { increment: 1 },
+        ...(closed
+          ? { closed: new Date(), outcome: args.outcome, due: null, nextAction: null }
+          : {}),
+        ...(args.visit ? { visit: args.visit, visitState: "confirmed" } : {}),
+      },
+    });
+    if (!changed.count)
+      throw new ValidationError("This opportunity changed. Refresh and try again.");
+    await tx.activity.create({
+      data: {
+        actor: args.actor ?? String(args.actorRole),
+        leadId: args.id,
+        action: existing.status + " → " + args.status,
+        detail: args.outcome || args.visit?.toISOString() || "",
+      },
+    });
+    return tx.lead.findUniqueOrThrow({ where: { id: args.id }, include: LEAD_INCLUDE });
   });
 }
 

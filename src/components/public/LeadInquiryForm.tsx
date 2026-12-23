@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { LeadCaptureSuccess } from "@/components/public/LeadCaptureSuccess";
 import { appendLeadQualification, BUDGET_RANGES, BUYING_TIMELINES } from "@/lib/lead-qualification";
+import { useIntake } from "@/lib/use-intake";
 import { BUYER_TYPE_LABELS, BUYER_TYPES } from "@/types";
 
 type LeadInquiryFormProps = {
@@ -45,12 +46,13 @@ export function LeadInquiryForm({
   askWhatsApp = false,
 }: LeadInquiryFormProps) {
   const [form, setForm] = useState(makeInitial);
+  const submitInquiry = useIntake();
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus("submitting");
-    const res = await fetch("/api/leads", {
+    const res = await submitInquiry("/api/leads", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -199,6 +201,11 @@ export function LeadInquiryForm({
       {projectInterest ? (
         <p className="text-xs text-brand-500">Regarding: {projectInterest}</p>
       ) : null}
+      {status === "error" && (
+        <a className="underline" href="/contact">
+          Call or WhatsApp our team
+        </a>
+      )}
       {status === "error" ? (
         <p role="alert" className="text-sm text-red-700">
           Something went wrong. Please try again.

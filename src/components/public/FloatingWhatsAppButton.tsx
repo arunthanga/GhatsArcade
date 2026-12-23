@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 
-// Context-aware floating WhatsApp button (prj.md Section 3.1, Block 9 second capture moment).
+// Context-aware floating WhatsApp button (requirements.md Section 3.1, Block 9 second capture moment).
 // On the home page it appears once the visitor scrolls past the early trust-building blocks
 // (~peak persuasion). Pass `showAfter={0}` to keep it always visible (project/education pages).
 type FloatingWhatsAppButtonProps = {
