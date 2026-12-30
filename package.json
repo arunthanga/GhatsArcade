@@ -42,7 +42,7 @@
     ]
   },
   "dependencies": {
-    "@prisma/client": "^6.16.3",
+    "@prisma/client": "^7.10.1",
     "better-auth": "1.7.31",
     "leaflet": "^1.9.4",
     "next": "16.5.3",
